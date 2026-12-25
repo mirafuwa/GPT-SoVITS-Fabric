@@ -1,12 +1,12 @@
-/** 组件实现在 TRM UI（vendor: ../trm）。产品侧只经这里引用，换实现时页面不用改。 */
+/** 组件实现在 Mirafuwa UI（vendor: ../mirafuwa）。产品侧只经这里引用，换实现时页面不用改。 */
 import type { ComponentProps, ReactNode } from "react";
-import { Btn as TrmBtn, PagePad as TrmPagePad } from "../trm";
+import { Btn as SharedBtn, PagePad as SharedPagePad } from "../mirafuwa";
 import { useLanLayout } from "../lib/layout";
 
-export { Warn, PageHead, Block, Group, ListItem, HelpMark, type AccordionItem, AccordionGroup } from "../trm";
+export { Warn, PageHead, Block, Group, ListItem, HelpMark, type AccordionItem, AccordionGroup } from "../mirafuwa";
 
-export function Btn({ className = "", ...props }: ComponentProps<typeof TrmBtn>) {
-  return <TrmBtn {...props} className={className ? `lan-btn ${className}` : "lan-btn"} />;
+export function Btn({ className = "", ...props }: ComponentProps<typeof SharedBtn>) {
+  return <SharedBtn {...props} className={className ? `lan-btn ${className}` : "lan-btn"} />;
 }
 
 /**
@@ -15,7 +15,7 @@ export function Btn({ className = "", ...props }: ComponentProps<typeof TrmBtn>)
  */
 export function PagePad({ children, fill = false, width = "full" }: { children: ReactNode; fill?: boolean; width?: "full" | "wide" | "read" }) {
   const layout = useLanLayout();
-  if (!fill) return <TrmPagePad width={width}>{children}</TrmPagePad>;
+  if (!fill) return <SharedPagePad width={width}>{children}</SharedPagePad>;
   if (layout.isCompact) {
     return (
       <div className="px-4 md:px-[22px] pb-[26px] flex flex-col [container-type:inline-size]">

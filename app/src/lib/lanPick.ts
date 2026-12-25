@@ -5,7 +5,7 @@
  * 把选中的文件上传到电脑上本设备的上传目录，再把上传后的路径交给原来的业务命令。
  * 返回值与桌面命令一致：取消时为 null。
  */
-import { pickPath as nativePickPath } from "trm-ui/fabric";
+import { pickPath as nativePickPath } from "mirafuwa-ui/fabric";
 import { isLan, lanInvoke, lanUpload } from "./host";
 
 type Rpc = <T>(cmd: string, args: Record<string, unknown>) => Promise<T>;
@@ -127,7 +127,7 @@ export async function lanPick<T>(cmd: string, a: Record<string, unknown>, rpc: R
   }
 }
 
-/** 界面用的选择入口：桌面走 trm-ui 的原生对话框，网页端走上面的浏览器选择。 */
+/** 界面用的选择入口：桌面走 mirafuwa-ui 的原生对话框，网页端走上面的浏览器选择。 */
 export function pickPath<T = string | null>(cmd: string, args: Record<string, unknown> | undefined, hint: string): Promise<T> {
   if (isLan()) return lanInvoke<T>(cmd, args);
   return nativePickPath<T>(cmd, args, hint);

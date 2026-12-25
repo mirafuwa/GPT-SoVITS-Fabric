@@ -20,7 +20,7 @@
 
 ### 托管
 
-- 主程序直接提供已安装的 `frontend` 静态资源。前端运行时判断宿主：Tauri、已有宿主（`trmHostAdapter`）或浏览器。
+- 主程序直接提供已安装的 `frontend` 静态资源。前端运行时判断宿主：Tauri、已有宿主（`mirafuwaHostAdapter`）或浏览器。
 - 浏览器下 `invoke` 改为受限 RPC，事件通过 WebSocket 订阅，文件通过 HTTP 上传下载。
 - 带 `WebviewWindow` 或原生对话框的业务函数拆出公共服务部分，网页操作不会在电脑上弹窗。
 
@@ -89,11 +89,11 @@
 
 ## 共用模块
 
-配对、六位码、设备凭据、调用者身份、控制租约、限速与统一错误放进 `trm-app-protocol` 的可选 `lan` 功能，与 RVC Fabric 共用代码、各自独立的实例身份与凭据库。命令白名单、资源编号解析、任务调度留在 GSV。
+配对、六位码、设备凭据、调用者身份、控制租约、限速与统一错误放进 `mirafuwa-app-protocol` 的可选 `lan` 功能，与 RVC Fabric 共用代码、各自独立的实例身份与凭据库。命令白名单、资源编号解析、任务调度留在 GSV。
 
 ## 实施顺序
 
-1. `trm-app-protocol` 的 `lan` 功能（Codex，与 RVC 共用）。
+1. `mirafuwa-app-protocol` 的 `lan` 功能（Codex，与 RVC 共用）。
 2. GSV 主程序：静态托管、配对与设备管理、RPC 白名单与事件转发、上传下载（Codex）。
 3. 前端：浏览器宿主适配层、配对页、设置中的「局域网访问」与设备列表（我）。
 4. 手机布局：TRM UI 的底部面板与选项面板，GSV 各页窄屏适配（我与 Neon）。

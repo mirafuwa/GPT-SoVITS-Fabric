@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric 是以 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) 為基礎開發的 Windows 語音合成軟體。<br>合成、角色管理、標註和訓練都在同一個用戶端中完成，安裝後依照引導即可使用。
 
-**[下載 Windows 版](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[官方網站](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[版本發布](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[下載 Windows 版](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[官方網站](https://www.mirafuwa.com/)　　[版本發布](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ GPT-SoVITS Fabric 是以 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) �
 
 ### 社群資源
 
-在社群頁面瀏覽並下載角色套件、引擎資源、基礎模型和人聲分離模型，下載支援多執行緒與斷點續傳。登入 TRM 帳號後可以投稿自己的角色。
+在社群頁面瀏覽並下載角色套件、引擎資源、基礎模型和人聲分離模型，下載支援多執行緒與斷點續傳。登入 Mirafuwa ID後可以投稿自己的角色。
 
 ### 本機 API 與 MCP
 
@@ -101,6 +101,6 @@ cd app && npm run dev                         # 僅在瀏覽器中預覽介面
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) 提供核心聲學模型與上游基礎。
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) 提供 Vulkan 推論引擎。
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) 提供桌面端架構與介面基礎。
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) 提供桌面端架構與介面基礎。
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) 與 [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) 提供人聲分離引擎與分離模型。
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) 與 [audio-slicer](https://github.com/openvpi/audio-slicer) 提供音訊處理與切分功能。

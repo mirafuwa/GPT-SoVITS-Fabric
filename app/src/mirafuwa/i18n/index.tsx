@@ -22,7 +22,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { I18nScope } from "trm-ui";
+import { I18nScope } from "mirafuwa-ui";
 import { fallbackPack, packOf, translate } from "./dict";
 import { ensurePack } from "./packs";
 import {
@@ -46,13 +46,22 @@ export type LocaleStore = {
   save: (code: LocaleCode) => void | Promise<void>;
 };
 
-const STORAGE_KEY = "trm.ui.locale";
+const STORAGE_KEY = "mirafuwa.ui.locale";
+const LEGACY_STORAGE_KEY = "trm.ui.locale";
 
 /** 默认存储：localStorage。隐私模式下 localStorage 会抛，抛了就当没存过。 */
 const localStorageStore: LocaleStore = {
   load: () => {
     try {
-      return localStorage.getItem(STORAGE_KEY);
+      const current = localStorage.getItem(STORAGE_KEY);
+      if (current) return current;
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        localStorage.setItem(STORAGE_KEY, legacy);
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        return legacy;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -60,6 +69,7 @@ const localStorageStore: LocaleStore = {
   save: (code) => {
     try {
       localStorage.setItem(STORAGE_KEY, code);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       /* 存不下就算了，本次会话内照样是对的 */
     }

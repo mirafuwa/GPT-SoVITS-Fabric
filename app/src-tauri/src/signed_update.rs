@@ -5,13 +5,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{io::Read, path::Path};
 
-pub const RECEIPT: &str = "tm_signed_release.json";
+pub const RECEIPT: &str = "mirafuwa_signed_release.json";
 
-const ACCEPTED_PRODUCTS: [&str; 3] = [
-    "com.turingmirror.gptsovitsfabric",
-    "com.mirafuwa.gptsovitsfabric",
-    "com.mirafuwa.gpt-sovits-fabric",
-];
+const ACCEPTED_PRODUCTS: [&str; 1] = ["com.mirafuwa.gptsovitsfabric"];
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -151,18 +147,17 @@ mod tests {
             min_app_version: "1.0.0".into(),
         };
 
-        for product in [
-            "com.turingmirror.gptsovitsfabric",
-            "com.mirafuwa.gptsovitsfabric",
-            "com.mirafuwa.gpt-sovits-fabric",
-        ] {
+        for product in ["com.mirafuwa.gptsovitsfabric"] {
             let manifest = make_manifest(product);
             validate_manifest(&manifest, &entry, &ACCEPTED_PRODUCTS)
                 .unwrap_or_else(|e| panic!("{product} should be accepted: {e}"));
         }
 
         for product in [
+            "com.turingmirror.gptsovitsfabric",
             "com.turingmirror.gpt-sovits-fabric",
+            "com.mirafuwa.gpt-sovits-fabric",
+            "com.mirafuwa.rvcfabric",
             "com.turingmirror.rvcfabric",
             "rvc-fabric",
             "",

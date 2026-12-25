@@ -1,6 +1,6 @@
 import { invoke } from "../lib/invoke";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Field, Modal, TextInput, useNotify } from "trm-ui";
+import { Field, Modal, TextInput, useNotify } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { AUTHOR_URL_LABEL_LIMIT, authorLinkName, validUrl } from "../lib/communityPublication";
 import { openExternal } from "../lib/external";

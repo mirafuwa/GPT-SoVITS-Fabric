@@ -1,7 +1,7 @@
 import { InlineRowError, useErrorNoticeEffect } from "./ErrorNote";
 import { errorWithTitle } from "../lib/diagnostics";
 import { useEffect, useRef, useState } from "react";
-import { Field, Pane, Panes, PopupSelect as Select, SearchBox, SegmentControl, TextArea, TextInput, useNotify, usePaged } from "trm-ui";
+import { Field, Pane, Panes, PopupSelect as Select, SearchBox, SegmentControl, TextArea, TextInput, useNotify, usePaged } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { chooseManifest, choosePacks, newBatch, readBatch, resolveBatchDraft, saveBatch, setBatchFile,
   batchRequest, matchesSnapshot, uniqueMatches, suggestedTitle, fillPackDetails, type BatchDraft, type BatchRow, type Pack } from "../lib/communityBatch";
@@ -306,7 +306,7 @@ export function CommunityBatchPublisher({ auth, sourceLink = "", onBack, onSubmi
             <CatalogTransition scope={search} page={current}>
               {filtered.slice((current - 1) * pageSize, current * pageSize).map((file) => (
                 <label key={file.id} className="flex min-w-0 items-center gap-3 rounded-[var(--rs)] px-3 py-2 text-[13px] hover:bg-[var(--stage)]">
-                  <input type="checkbox" className="trm-check" disabled={Boolean(busy) || Boolean(batch.rows[file.id]?.submitted || batch.rows[file.id]?.draft.pending)}
+                  <input type="checkbox" className="mirafuwa-check" disabled={Boolean(busy) || Boolean(batch.rows[file.id]?.submitted || batch.rows[file.id]?.draft.pending)}
                     checked={Boolean(batch.rows[file.id]?.draft.selection)} onChange={() => toggle(file)} />
                   <span className="min-w-0 flex-1 break-all">{file.path}</span>
                   <span className="shrink-0 text-[var(--meta)]">{Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(file.sizeBytes / 1_000_000)}</span>

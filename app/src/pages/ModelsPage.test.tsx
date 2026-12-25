@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({ invoke: vi.fn(), synth: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mocks.invoke, convertFileSrc: (value: string) => value }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn().mockResolvedValue(() => {}) }));
 vi.mock("../lib/intent", () => ({ synthWithRole: mocks.synth, goTo: vi.fn(), openInAnnot: vi.fn() }));
-import { NoticeProvider, Notices } from "trm-ui";
+import { NoticeProvider, Notices } from "mirafuwa-ui";
 import { ModelsPage } from "./ModelsPage";
 import { I18nProvider } from "../i18n";
 let root: Root;
@@ -50,7 +50,7 @@ describe("role library interaction", () => {
   });
   it("paints the catalog cover of a community role that has no local file", async () => {
     // 社区角色包把封面留在清单里：config.json 的 cover 是远程地址、cover_exists 为 false。
-    const url = "https://api.turingmirror.com/v1/community/assets/ms-a-1/cover?v=abc";
+    const url = "https://api.mirafuwa.com/v1/community/assets/ms-a-1/cover?v=abc";
     const cached = "C:/User_Data/cover_cache/community.jpg";
     mocks.invoke.mockImplementation((cmd) => Promise.resolve(cmd === "synth_characters"
       ? { roles: [{ ...role("community-1"), name: "阿洛娜（日语）", cover: url, cover_exists: false }] }
@@ -68,7 +68,7 @@ describe("role library interaction", () => {
   });
   it("keeps generated art on a failed cache download, then displays the existing retry's result", async () => {
     vi.useFakeTimers();
-    const url = "https://api.turingmirror.com/v1/community/assets/retry/cover";
+    const url = "https://api.mirafuwa.com/v1/community/assets/retry/cover";
     const cached = "C:/User_Data/cover_cache/retry.jpg";
     let attempts = 0;
     mocks.invoke.mockImplementation(async cmd => cmd === "synth_characters"

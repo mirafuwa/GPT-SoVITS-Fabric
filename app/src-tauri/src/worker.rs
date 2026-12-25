@@ -183,7 +183,7 @@ pub(crate) fn env_for_runtime(root: &Path) -> HashMap<String, String> {
         parts.push(p.to_string());
     }
     env.insert(path_key, parts.join(";"));
-    env.insert("TM_VOICE_ROOT".into(), root_s);
+    env.insert("MIRAFUWA_VOICE_ROOT".into(), root_s);
     env.insert("PYTHONUNBUFFERED".into(), "1".into());
     env.insert("PYTHONNOUSERSITE".into(), "1".into());
     // 管道里的 worker stdout 走 UTF-8，避免中文进度/报错 OSError 22。
@@ -209,7 +209,7 @@ pub(crate) fn env_for_runtime(root: &Path) -> HashMap<String, String> {
     env.insert("TEMP".into(), temp_s.clone());
     env.insert("TMP".into(), temp_s.clone());
     env.insert("TMPDIR".into(), temp_s);
-    // TM_ACCEL / TM_ACCEL_RESOLVED / TM_USE_DML 也一并去掉：三个都是 RVC 的
+    // MIRAFUWA_ACCEL / MIRAFUWA_ACCEL_RESOLVED / MIRAFUWA_USE_DML 也一并去掉：三个都是 RVC 的
     // A 卡 DirectML 路径用的，这个产品的 worker 一处都没读过（grep 为零），
     // 上游更没有 DirectML 分支。设备选择在 worker 内部按
     // `torch.cuda.is_available()` 决定，主显卡通过下面的 CUDA_VISIBLE_DEVICES

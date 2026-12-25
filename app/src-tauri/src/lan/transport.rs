@@ -9,7 +9,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use trm_app_protocol::lan::{
+use mirafuwa_app_protocol::lan::{
     devices::{validate_device, DeviceKind},
     web::{check_origin, set_cookie, verify_csrf},
 };
@@ -130,7 +130,7 @@ impl HttpState {
     }
     pub fn write(&self, headers: &HeaderMap, session: &Session) -> Result<()> {
         self.origin(headers)?;
-        verify_csrf(&session.csrf, text(headers, "x-trm-csrf"))?;
+        verify_csrf(&session.csrf, text(headers, "x-mirafuwa-csrf"))?;
         self.lan
             .writes
             .check(&session.holder.device_id)

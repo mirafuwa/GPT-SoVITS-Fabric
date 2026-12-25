@@ -2,11 +2,11 @@ import { listen } from "./lib/events";
 import { getConfig, type Config } from "./lib/config";
 import { configSnapshot } from "./lib/configSnapshot";
 import React from "react";
-import { FadeOverflow, NoticeProvider, Notices } from "trm-ui";
+import { FadeOverflow, NoticeProvider, Notices } from "mirafuwa-ui";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { logToHost } from "./trm";
-import { trackInputModality } from "./trm";
+import { logToHost } from "./mirafuwa";
+import { trackInputModality } from "./mirafuwa";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToolWindow, toolFromHash } from "./components/ToolWindow";
 import { I18nProvider } from "./i18n";
@@ -16,7 +16,7 @@ import { invoke } from "./lib/invoke";
 import { hasBackend, isLan } from "./lib/host";
 import { LanGate } from "./components/LanGate";
 
-// 焦点环只在键盘操作时出现（TRM UI）。
+// 焦点环只在键盘操作时出现（Mirafuwa UI）。
 trackInputModality();
 
 const root = document.getElementById("root");

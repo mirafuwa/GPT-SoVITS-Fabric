@@ -13,7 +13,7 @@
 
 `scripts/build_catalog.py` 在编译时读取该文件。文件不存在时沿用原地址；哈希匹配时，将镜像放到 runtimes、engine_core、extras、gsv-cpp 和 app 的 `urls` 首位，保留 CNB 地址。安装包的 `app.gui.url` 同步使用匹配的镜像，继续沿用浏览器下载流程。
 
-清单入口依次为官网 `https://www.turingmirror.com/releases/gpt-sovits-fabric/index.json` 与原有两条 CNB 地址。编译命令仍为：
+清单入口为 `https://cdn.mirafuwa.com/releases/gpt-sovits-fabric/index.json`。编译命令仍为：
 
 ```powershell
 python scripts/build_catalog.py --sources ../GPT-SoVITS-Fabric-Releases/catalog/sources.json --out ../GPT-SoVITS-Fabric-Releases/index.json --bundle app/src-tauri/engine-payload/configs/online_catalog.json

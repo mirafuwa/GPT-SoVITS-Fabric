@@ -42,7 +42,7 @@ class R2Tests(unittest.TestCase):
         puts = [e for e in events if e[:3] == ("r2", "object", "put")]
         deletes = [e for e in events if e[:3] == ("r2", "object", "delete")]
         self.assertEqual(len(puts), 2)
-        self.assertEqual(deletes, [("r2", "object", "delete", "trm-releases/product/Setup-1.0.0.exe", "--remote")])
+        self.assertEqual(deletes, [("r2", "object", "delete", "mirafuwa-releases/product/Setup-1.0.0.exe", "--remote")])
         self.assertEqual(events[-1], deletes[0])
         self.assertIn("--remote", puts[0])
 

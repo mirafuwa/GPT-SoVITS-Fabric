@@ -4,16 +4,16 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const bridge = vi.hoisted(() => ({ invoke: vi.fn(), confirm: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: bridge.invoke }));
-vi.mock("trm-ui/fabric", async (orig) => ({ ...(await orig<typeof import("trm-ui/fabric")>()), ...({ askConfirm: bridge.confirm }) }));
+vi.mock("mirafuwa-ui/fabric", async (orig) => ({ ...(await orig<typeof import("mirafuwa-ui/fabric")>()), ...({ askConfirm: bridge.confirm }) }));
 vi.mock("./CatalogTransition", () => ({ CatalogTransition: ({ children }: { children: ReactNode }) => children }));
-vi.mock("../trm", async importOriginal => ({
-  ...await importOriginal<typeof import("../trm")>(),
+vi.mock("../mirafuwa", async importOriginal => ({
+  ...await importOriginal<typeof import("../mirafuwa")>(),
   Ring: () => null,
   useDir: () => 1,
   Pager: ({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) =>
     <button data-next disabled={page >= pages} onClick={() => onChange(page + 1)}>next</button>,
 }));
-import { NoticeProvider, Notices } from "trm-ui";
+import { NoticeProvider, Notices } from "mirafuwa-ui";
 import { StorageSection } from "./StorageSection";
 import { t } from "../i18n/t";
 let root: Root, host: HTMLDivElement;

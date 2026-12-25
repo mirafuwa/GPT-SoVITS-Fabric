@@ -1001,7 +1001,7 @@ pub(crate) async fn set(enabled: bool, port: u16) -> Result<Value, diagnostics::
     if port < 1024 {
         return Err(diagnostics::CommandError::api(
             "openai_api_set",
-            trm_app_protocol::ApiError::new(
+            mirafuwa_app_protocol::ApiError::new(
                 "port_invalid",
                 "The port must be between 1024 and 65535.",
             ),

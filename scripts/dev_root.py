@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""搭一个本机开发用的产品根，给 `TM_VOICE_ROOT` 用。
+"""搭一个本机开发用的产品根，给 `MIRAFUWA_VOICE_ROOT` 用。
 
 布局与安装后一致::
 
@@ -92,7 +92,7 @@ def main() -> int:
     if args.g2pw:
         junction(root / "GPT_SoVITS" / "text" / "G2PWModel", Path(args.g2pw).resolve())
     (root / "User_Data").mkdir(exist_ok=True)
-    log(f"完成：TM_VOICE_ROOT={root}")
+    log(f"完成：MIRAFUWA_VOICE_ROOT={root}")
     return 0
 
 

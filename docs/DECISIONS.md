@@ -159,20 +159,20 @@ RVC-Fabric 只读参考，**不共用代码**。这一条本来是 D1 的一句�
 
 ## D7 UI/UX 继承 [已定]
 
-组件与设计令牌改用 TRM UI（`Turing-Mirror/TRM-UI`）的组件包 `trm-ui`，在
-`app/package.json` 中固定提交版本（2026-11-05 起，此前为复制进 `app/src/trm/` 的源码）。
+组件与设计令牌改用 Mirafuwa UI（`mirafuwa/Mirafuwa-UI`）的组件包 `mirafuwa-ui`，在
+`app/package.json` 中固定提交版本（2026-11-05 起，此前为复制进 `app/src/mirafuwa/` 的源码）。
 `components/` 下的 ui / controls / SegmentControl / Tooltip / ErrorBoundary 是对
-`../trm` 的转出，`app/src/trm/index.ts` 转出组件包；`app/src/trm/i18n/` 保留产品自己的
+`../mirafuwa` 的转出，`app/src/mirafuwa/index.ts` 转出组件包；`app/src/mirafuwa/i18n/` 保留产品自己的
 语言包加载，并用组件包的 `I18nScope` 把语言状态交给共享组件，产品侧只补 Tauri 存储、
-`tMsg` 与术语表。`index.css` 引入 `trm-ui/styles.css`，只写产品自己的样式，颜色一律走
-令牌。更新 TRM UI 时升级 `trm-ui` 的固定版本，再运行构建与测试。ErrorNote、TitleBar
+`tMsg` 与术语表。`index.css` 引入 `mirafuwa-ui/styles.css`，只写产品自己的样式，颜色一律走
+令牌。更新 Mirafuwa UI 时升级 `mirafuwa-ui` 的固定版本，再运行构建与测试。ErrorNote、TitleBar
 仍是产品自有版本。
 
 与 RVC Fabric 当前界面对齐的部分（2026-10-31）：
 
 - **窗口**：`window_watch.rs` 与 RVC 相同。Win11 由 DWM 画圆角与阴影；Win10 保持直角，
   投影由 `DwmExtendFrameIntoClientArea` 找回。不再用 `SetWindowRgn` 裁圆角。
-- **焦点环**：TRM 的 `trackInputModality` 在 `<html data-input>` 上记录最近一次输入来自
+- **焦点环**：Mirafuwa UI 的 `trackInputModality` 在 `<html data-input>` 上记录最近一次输入来自
   指针还是键盘，鼠标操作后不画焦点环。
 - **动效**：弹窗共用 `components/Modal.tsx`（进出场动画），条件渲染的弹窗与底部提示
   包在 `Presence.tsx` 的 `Leave` 里，关掉时放完退场再卸下；`PageHost` 用 RVC 版本；

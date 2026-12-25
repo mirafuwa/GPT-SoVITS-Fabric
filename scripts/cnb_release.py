@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Publish signed installers to Cloudflare R2 and commit the local GSV catalog.
+"""Publish signed installers and release manifests to Cloudflare R2 and commit the local GSV catalog.
 
-The website reads the sibling GPT-SoVITS-Fabric-Releases checkout, never CNB.
 Release notes come from docs/releases/<version>.md. Without --publish, prepare
 a temporary copy only. --publish uploads and verifies both installer names,
+uploads release manifests (index.json, updater.json, changelog.json) to R2,
 removes older versioned installers, and commits locally without pushing.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from release_storage import R2Publisher, installer_url  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-PRODUCT = "Turing-Mirror/GPT-SoVITS-Fabric"
+PRODUCT = "mirafuwa/GPT-SoVITS-Fabric"
 CATALOG = ROOT.parent / "GPT-SoVITS-Fabric-Releases"
 FIXED_NAME = "GPT-SoVITS-Fabric-Setup.exe"
 
@@ -143,9 +143,15 @@ def prepare_catalog(repo: Path, version: str, signed: dict, notes: list[str]) ->
             "changelog.json", "updater.json", "index.json"]
 
 
-def mirror_setup(directory: Path, version: str, signed: dict) -> None:
-    R2Publisher("gpt-sovits-fabric", "GPT-SoVITS-Fabric-Setup-", FIXED_NAME).publish(
-        directory / signed["name"], version, signed["sha256"], signed["size_bytes"])
+def mirror_setup(directory: Path, version: str, signed: dict, repo: Path | None = None) -> None:
+    publisher = R2Publisher("gpt-sovits-fabric", "GPT-SoVITS-Fabric-Setup-", FIXED_NAME)
+    publisher.publish(directory / signed["name"], version, signed["sha256"], signed["size_bytes"])
+    if repo is not None:
+        publisher.publish_manifests({
+            "index.json": repo / "index.json",
+            "updater.json": repo / "updater.json",
+            "changelog.json": repo / "changelog.json",
+        })
 
 
 def main() -> None:
@@ -172,7 +178,7 @@ def main() -> None:
         if not args.publish:
             print("Checked the signed release and prepared a temporary copy of the local GSV catalog.")
             return
-        mirror_setup(scratch, args.version, signed)
+        mirror_setup(scratch, args.version, signed, repo)
         run("git", "add", "-A", "--", *files, cwd=repo)
         if run("git", "diff", "--cached", "--name-only", cwd=repo, capture=True):
             run("git", "commit", "-m", f"Release {args.version}", cwd=repo)

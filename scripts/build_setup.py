@@ -137,7 +137,7 @@ def main() -> int:
     size = out.stat().st_size
     print(f"[setup] {out}")
     print(f"[setup] {size / 1024 / 1024:.1f} MB  sha256 {digest}")
-    print("[setup] 下一步：publish_asset.py --tag GSV-setup 上传，再 build_catalog.py 回填")
+    print("[setup] 下一步：GitHub Release 签名后，运行 scripts/cnb_release.py --publish 上传至 R2 并更新清单")
     return 0
 
 

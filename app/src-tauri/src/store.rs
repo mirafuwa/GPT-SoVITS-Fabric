@@ -1693,8 +1693,8 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         for url in [
             "https://tracker.example/x",
-            "https://api.turingmirror.com.evil.test/x",
-            "http://api.turingmirror.com/x",
+            "https://api.mirafuwa.com.evil.test/x",
+            "http://api.mirafuwa.com/x",
             "https://localhost/x",
             "https://localhost.localdomain/x",
             "https://127.0.0.1/x",
@@ -1710,11 +1710,11 @@ mod tests {
             "https://[fc00::1]/x",
             "https://[fe80::1]/x",
             "https://8.8.8.8/x",
-            "https://user:pass@api.turingmirror.com/x",
-            "https://@api.turingmirror.com/x",
-            "https://api.turingmirror.com@127.0.0.1/x",
-            "https://api.turingmirror.com\\@tracker.example/x",
-            "https://api.turingmirror.com\n.evil.test/x",
+            "https://user:pass@api.mirafuwa.com/x",
+            "https://@api.mirafuwa.com/x",
+            "https://api.mirafuwa.com@127.0.0.1/x",
+            "https://api.mirafuwa.com\\@tracker.example/x",
+            "https://api.mirafuwa.com\n.evil.test/x",
         ] {
             assert!(crate::config::remote_cover_url(url).is_none(), "{url}");
             assert!(
@@ -1758,7 +1758,7 @@ mod tests {
         for target in [
             "http://127.0.0.1:9/private",
             "https://tracker.example/cover.png",
-            "https://user:pass@api.turingmirror.com/cover",
+            "https://user:pass@api.mirafuwa.com/cover",
         ] {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let address = listener.local_addr().unwrap();
@@ -1785,7 +1785,7 @@ mod tests {
     fn cover_cache_rejects_non_images_and_replaces_old_invalid_entries() {
         let root = crate::testutil::scratch("cover-magic");
         fs::create_dir_all(&root).unwrap();
-        let url = "https://api.turingmirror.com/v1/community/assets/test/cover";
+        let url = "https://api.mirafuwa.com/v1/community/assets/test/cover";
         for body in [
             b"<html>not an image</html>".as_slice(),
             b"{\"image\":false}",

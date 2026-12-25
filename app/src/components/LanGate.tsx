@@ -5,7 +5,7 @@
  * 输入电脑上显示的六位验证码。控制权同一时间只有一台设备持有，查看状态下可以一键接管。
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Btn, CenterPanel, TextInput, useI18n } from "../trm";
+import { Btn, CenterPanel, TextInput, useI18n } from "../mirafuwa";
 import { control, installLanPolyfills, LanError, lanSession, loadSession, onLanSession, pair, type LanSession } from "../lib/host";
 import { LAN_LINK_EVENT, listen, reconnectLan, type LanLink } from "../lib/events";
 

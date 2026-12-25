@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric은 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)를 기반으로 개발한 Windows용 음성 합성 소프트웨어입니다.<br>합성, 캐릭터 관리, 라벨링, 학습을 하나의 클라이언트에서 수행할 수 있으며, 설치 후 안내에 따라 사용할 수 있습니다.
 
-**[Windows 버전 다운로드](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[공식 웹사이트](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[릴리스](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Windows 버전 다운로드](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[공식 웹사이트](https://www.mirafuwa.com/)　　[릴리스](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ GPT-SoVITS Fabric은 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)를 기
 
 ### 커뮤니티 리소스
 
-커뮤니티 페이지에서 캐릭터 패키지, 엔진 리소스, 기본 모델, 보컬 분리 모델을 살펴보고 다운로드할 수 있습니다. 다운로드는 멀티스레드와 이어받기를 지원합니다. TRM 계정으로 로그인하면 자신의 캐릭터를 제출할 수 있습니다.
+커뮤니티 페이지에서 캐릭터 패키지, 엔진 리소스, 기본 모델, 보컬 분리 모델을 살펴보고 다운로드할 수 있습니다. 다운로드는 멀티스레드와 이어받기를 지원합니다. Mirafuwa ID으로 로그인하면 자신의 캐릭터를 제출할 수 있습니다.
 
 ### 로컬 API 및 MCP
 
@@ -101,6 +101,6 @@ cd app && npm run dev                         # 브라우저에서만 인터페�
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)는 핵심 음향 모델과 업스트림 기반을 제공합니다.
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp)는 Vulkan 추론 엔진을 제공합니다.
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric)은 데스크톱 아키텍처와 인터페이스의 기반을 제공합니다.
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric)은 데스크톱 아키텍처와 인터페이스의 기반을 제공합니다.
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)와 [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui)는 보컬 분리 엔진과 분리 모델을 제공합니다.
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg)와 [audio-slicer](https://github.com/openvpi/audio-slicer)는 오디오 처리와 분할 기능을 제공합니다.

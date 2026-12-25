@@ -2,7 +2,7 @@ import { InlineRowError, useErrorNoticeEffect } from "./ErrorNote";
 import { useState } from "react";
 import { invoke } from "../lib/invoke";
 import { errorWithTitle } from "../lib/diagnostics";
-import { Btn, Group, Modal, SearchBox, Toggle } from "trm-ui";
+import { Btn, Group, Modal, SearchBox, Toggle } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { CatalogTransition } from "./CatalogTransition";
 

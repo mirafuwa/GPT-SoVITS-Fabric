@@ -165,7 +165,7 @@ def main() -> int:
 
     size = zip_path.stat().st_size
     print(f"[pack] {zip_path}  {size / 1024**2:.1f} MB  {len(files)} 个文件")
-    print("[pack] 下一步：verify_role_pack.py 拆开验一遍，再 publish_asset.py --tag GSV-roles")
+    print("[pack] 下一步：verify_role_pack.py 拆开验一遍，再通过 Mirafuwa Community 投稿或上传至 ModelScope")
     return 0
 
 

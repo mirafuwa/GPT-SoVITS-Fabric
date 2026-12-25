@@ -9,14 +9,14 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (value: string) => value,
 }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: mocks.listen }));
-vi.mock("trm-ui/fabric", async importOriginal => ({
-  ...await importOriginal<typeof import("trm-ui/fabric")>(),
+vi.mock("mirafuwa-ui/fabric", async importOriginal => ({
+  ...await importOriginal<typeof import("mirafuwa-ui/fabric")>(),
   pickPath: mocks.pick, askConfirm: mocks.confirm, askPrompt: vi.fn(),
 }));
 vi.mock("../lib/intent", () => ({ take: () => null, onHandoff: () => () => {}, trainWith: mocks.train, goTo: vi.fn() }));
 vi.mock("../hooks/useConfig", () => ({ useConfig: () => ({ num: () => 100, set: vi.fn(), error: "" }) }));
 
-import { NoticeProvider, Notices } from "trm-ui";
+import { NoticeProvider, Notices } from "mirafuwa-ui";
 import { AnnotPage } from "./AnnotPage";
 import { I18nProvider } from "../i18n";
 import { t } from "../i18n/t";

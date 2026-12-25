@@ -55,6 +55,7 @@ mod ui_assets;
 pub mod update;
 mod vcredist;
 mod wallpaper;
+mod webview_migration;
 mod window_watch;
 mod worker;
 
@@ -2222,6 +2223,7 @@ fn setup_app(app: &mut tauri::App, root: PathBuf) -> Result<(), Box<dyn std::err
     grant_saved_paths(app.handle(), &root);
     create_main_window(app)?;
     local_api::start(app.handle(), root.clone()).map_err(std::io::Error::other)?;
+    community_account::cleanup_legacy_credentials();
     openai_api::start(app.handle(), root.clone());
     lan::init(app.handle(), root.clone());
     store::start_role_cover_migration(app.handle(), root.clone());
@@ -2355,7 +2357,7 @@ pub fn run() {
     while let Some(arg) = args.next() {
         if arg == "--product-root" {
             if let Some(path) = args.next() {
-                std::env::set_var("TM_VOICE_ROOT", path);
+                std::env::set_var("MIRAFUWA_VOICE_ROOT", path);
             }
         }
     }
@@ -2370,10 +2372,10 @@ pub fn run() {
         return;
     }
     if std::env::args().any(|arg| arg == "--register-api") {
-        let record = trm_app_protocol::discovery::Installation::new(
+        let record = mirafuwa_app_protocol::discovery::Installation::new(
             local_api::manifest(),
             std::env::current_exe().expect("executable"),
-            std::env::var("TM_VOICE_ROOT")
+            std::env::var("MIRAFUWA_VOICE_ROOT")
                 .map(std::path::PathBuf::from)
                 .unwrap_or_else(|_| paths::product_root()),
             ui_assets::external_dir(),
@@ -2382,17 +2384,22 @@ pub fn run() {
         return;
     }
     let mut context = tauri::generate_context!();
-    let identity = trm_app_protocol::discovery::Installation::new(
-        local_api::manifest(),
-        std::env::current_exe().expect("executable"),
+    let exe = std::env::current_exe().expect("executable");
+    let manifest = local_api::manifest();
+    let channel = manifest.channel.clone();
+    let identity = mirafuwa_app_protocol::discovery::Installation::new(
+        manifest,
+        exe.clone(),
         paths::product_root(),
         None,
     );
-    context.config_mut().identifier =
-        format!("{}.{}", context.config().identifier, identity.install_id);
+    let scoped_identifier = format!("{}.{}", context.config().identifier, identity.install_id);
+    context.config_mut().identifier = scoped_identifier.clone();
     // Before anything else: a release build has no console, so without this the
     // rest of these lines would go nowhere.
     logging::init(&root);
+    // Migrate 1.1.9 hybrid WebView2 user-data directory before WebView2 initializes.
+    webview_migration::migrate_before_webview(&exe, &channel, &scoped_identifier);
     // pid 在横幅里，是因为 shell.log 是跨启动追加的：报告「进程还在但看不见
     // 窗口」时，得先能确认手上这段日志和任务管理器里那个进程是同一次运行。
     logging::shell_log!(
@@ -2598,7 +2605,8 @@ pub fn run() {
                     tauri::async_runtime::block_on(lan.shutdown());
                 }
                 openai_api::stop();
-                if let Some(service) = app.try_state::<std::sync::Arc<trm_app_protocol::Service>>()
+                if let Some(service) =
+                    app.try_state::<std::sync::Arc<mirafuwa_app_protocol::Service>>()
                 {
                     service.remove_running_record();
                 }

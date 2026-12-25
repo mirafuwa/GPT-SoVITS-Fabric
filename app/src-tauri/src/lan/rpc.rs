@@ -245,7 +245,7 @@ fn config_view(root: &Path) -> Value {
 }
 
 fn arg<T: DeserializeOwned>(args: &Value, key: &str) -> Result<T> {
-    trm_app_protocol::argument(args, key).map_err(|_| Error::code("invalid_request"))
+    mirafuwa_app_protocol::argument(args, key).map_err(|_| Error::code("invalid_request"))
 }
 fn string<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
     args.get(key)

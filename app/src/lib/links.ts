@@ -31,8 +31,8 @@ export function repoLinks(): LinkEntry[] {
       short: "GitHub",
       // 这两行以前指着 RVC-Fabric —— 「其他」页那个 GitHub 入口会把用户
       // 送到另一个产品的仓库去提这个产品的 issue。
-      desc: "Turing-Mirror/GPT-SoVITS-Fabric",
-      url: "https://github.com/Turing-Mirror/GPT-SoVITS-Fabric",
+      desc: "mirafuwa/GPT-SoVITS-Fabric",
+      url: "https://github.com/mirafuwa/GPT-SoVITS-Fabric",
     },
   ];
 }
@@ -89,8 +89,8 @@ export function allLinks(): LinkEntry[] {
     {
       title: website,
       short: website,
-      desc: "www.turingmirror.com",
-      url: "https://www.turingmirror.com/",
+      desc: "www.mirafuwa.com",
+      url: "https://www.mirafuwa.com/",
     },
     ...socialLinks(),
     {

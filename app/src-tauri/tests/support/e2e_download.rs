@@ -174,7 +174,7 @@ fn live_download_chain() {
         serde_json::to_vec_pretty(&doc).unwrap(),
     )
     .unwrap();
-    let source = "https://www.turingmirror.com/releases/gpt-sovits-fabric/index.json";
+    let source = "https://cdn.mirafuwa.com/releases/gpt-sovits-fabric/index.json";
     assert!(
         shell_log().contains(&format!("catalog source {source}")),
         "Actual source was not the website"

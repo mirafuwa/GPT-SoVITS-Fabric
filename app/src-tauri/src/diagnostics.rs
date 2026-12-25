@@ -271,7 +271,7 @@ impl CommandError {
             legacy: Default::default(),
         }
     }
-    pub fn api(command: &str, error: trm_app_protocol::ApiError) -> Self {
+    pub fn api(command: &str, error: mirafuwa_app_protocol::ApiError) -> Self {
         let value = serde_json::to_value(error).expect("API error serializes");
         let mut evidence = evidence(feature_for(command), false);
         evidence.source_code = value["code"].as_str().map(str::to_owned);

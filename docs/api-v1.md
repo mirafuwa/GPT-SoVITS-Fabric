@@ -37,7 +37,7 @@ gsv_synthesize 接收 roleId、text、referenceAudio、referenceText、reference
 
 ## 原始 API
 
-使用 WebSocket JSON-RPC 2.0，方法包括 app.hello、app.manifest、app.status、res.list、res.get、cap.call、job.list、job.get、job.cancel、app.show、app.quit。完整契约见 [trm-app-protocol](https://github.com/Turing-Mirror/trm-app-protocol/blob/main/docs/protocol-v1.md)。
+使用 WebSocket JSON-RPC 2.0，方法包括 app.hello、app.manifest、app.status、res.list、res.get、cap.call、job.list、job.get、job.cancel、app.show、app.quit。完整契约见 [mirafuwa-app-protocol](https://github.com/mirafuwa/mirafuwa-app-protocol/blob/main/docs/protocol-v1.md)。
 
 cap.call 接收 capability、arguments，以及可选 clientId/requestId。相同客户端及 requestId 返回已有任务，便于重连。服务器验证输入 Schema，不把参数错误包装成已成功的任务。进程中断后，未完成任务记录为 interrupted，不伪造推理断点续跑。
 
@@ -89,7 +89,7 @@ Manifest 同时发布原前端入口和通用 Host 协议，供原生容器加�
 
 ### 前端运行接口适配
 
-Vite 使用固定版本的 `trm-app-protocol/vite` 插件处理 Tauri API 模块。页面存在通用 Host 连接时，调用通过该连接转发；普通独立窗口继续调用本软件的 Tauri 接口。适配不覆盖容器中已有的只读全局对象。
+Vite 使用固定版本的 `mirafuwa-app-protocol/vite` 插件处理 Tauri API 模块。页面存在通用 Host 连接时，调用通过该连接转发；普通独立窗口继续调用本软件的 Tauri 接口。适配不覆盖容器中已有的只读全局对象。
 
 修改前端配置后应重新构建并同步实际运行目录中的 `frontend`。验证包含模型列表、运行状态、页面切换和工具入口；不能仅凭构建成功判断集成可用。
 

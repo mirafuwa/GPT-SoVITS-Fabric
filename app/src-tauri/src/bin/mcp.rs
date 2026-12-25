@@ -1,6 +1,6 @@
 fn main() {
-    if let Err(error) = trm_app_protocol::mcp::run(
-        "com.turingmirror.gpt-sovits-fabric",
+    if let Err(error) = mirafuwa_app_protocol::mcp::run(
+        "com.mirafuwa.gptsovitsfabric",
         if cfg!(windows) {
             "gpt-sovits-fabric.exe"
         } else {

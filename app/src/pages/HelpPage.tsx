@@ -7,7 +7,7 @@ import {
   PagePad,
   type AccordionItem,
 } from "../components/ui";
-import { SearchBox } from "../trm";
+import { SearchBox } from "../mirafuwa";
 import { useGlossary, useGlossarySectionTitle } from "../lib/glossary";
 import { useI18n } from "../i18n";
 import { t } from "../i18n/t";

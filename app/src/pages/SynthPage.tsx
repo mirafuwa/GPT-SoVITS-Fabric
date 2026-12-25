@@ -17,8 +17,8 @@ import { useRoleParams } from "../hooks/useRoleParams";
 import { SYNTH_DEFAULTS } from "../lib/synthRoleParams";
 import { t } from "../i18n/t";
 import { goTo, onHandoff, openInAnnot, take } from "../lib/intent";
-import { artOf, Switch, TextArea } from "trm-ui";
-import { Icon, Pager, SearchBox, SegmentControl, useDir, usePaged } from "../trm";
+import { artOf, Switch, TextArea } from "mirafuwa-ui";
+import { Icon, Pager, SearchBox, SegmentControl, useDir, usePaged } from "../mirafuwa";
 import { CatalogTransition } from "../components/CatalogTransition";
 import { HelpMark } from "../components/Tooltip";
 import { VulkanResourceAction } from "../components/VulkanResourceAction";
@@ -691,7 +691,7 @@ export function SynthPage() {
             className={[
               "h-full rounded-full bg-[var(--accent)]",
               // 引擎报不出总量，所以这条是「在动」而不是「到了几成」。
-              busy ? "w-1/3 trm-bar-indeterminate" : "w-full",
+              busy ? "w-1/3 mirafuwa-bar-indeterminate" : "w-full",
             ].join(" ")}
           />
         </div>
@@ -1147,7 +1147,7 @@ export function SynthPage() {
                   tip={t("synth.pSeedTip")}
                   control={
                     <div className="flex items-center gap-2.5">
-                      {/* design-allow: 需保留 bg-[var(--stage)]、30px 高度与 --line 描边，.trm-input 覆盖背景为透明且默认内边距会挤压文本。 */}
+                      {/* design-allow: 需保留 bg-[var(--stage)]、30px 高度与 --line 描边，.mirafuwa-input 覆盖背景为透明且默认内边距会挤压文本。 */}
                       <input
                         type="number"
                         min={0}

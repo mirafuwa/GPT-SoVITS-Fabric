@@ -5,7 +5,7 @@ import { useAudioPreview } from "../hooks/useAudioPreview";
 import { Btn } from "./ui";
 import { Select } from "./controls";
 import { t } from "../i18n/t";
-import { Icon, PromptDialog } from "../trm";
+import { Icon, PromptDialog } from "../mirafuwa";
 import { hasBackend } from "../lib/host";
 import { useLanLayout } from "../lib/layout";
 

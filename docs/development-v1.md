@@ -8,13 +8,13 @@
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `TM_ARCHIVE_MAX_TOTAL_BYTES` | 8589934592（8 GiB） | ZIP/角色包累计展开字节 |
-| `TM_ARCHIVE_MAX_ENTRY_BYTES` | 4294967296（4 GiB） | 单条目展开字节 |
-| `TM_ARCHIVE_MAX_ENTRIES` | 10000 | ZIP/角色包条目数，包含目录 |
-| `TM_ARCHIVE_MAX_METADATA_BYTES` | 4194304（4 MiB） | 配置和标注文本读取/重写预算 |
-| `TM_RUNTIME_ARCHIVE_MAX_TOTAL_BYTES` | 同通用总量，默认 8 GiB | Runtime TAR 总量，包括跳过的内容 |
-| `TM_RUNTIME_ARCHIVE_MAX_ENTRY_BYTES` | 同通用单条目，默认 4 GiB | Runtime TAR 单条目 |
-| `TM_RUNTIME_ARCHIVE_MAX_ENTRIES` | 100000 | Runtime 独立条目数；NVIDIA 环境超过六万文件 |
+| `MIRAFUWA_ARCHIVE_MAX_TOTAL_BYTES` | 8589934592（8 GiB） | ZIP/角色包累计展开字节 |
+| `MIRAFUWA_ARCHIVE_MAX_ENTRY_BYTES` | 4294967296（4 GiB） | 单条目展开字节 |
+| `MIRAFUWA_ARCHIVE_MAX_ENTRIES` | 10000 | ZIP/角色包条目数，包含目录 |
+| `MIRAFUWA_ARCHIVE_MAX_METADATA_BYTES` | 4194304（4 MiB） | 配置和标注文本读取/重写预算 |
+| `MIRAFUWA_RUNTIME_ARCHIVE_MAX_TOTAL_BYTES` | 同通用总量，默认 8 GiB | Runtime TAR 总量，包括跳过的内容 |
+| `MIRAFUWA_RUNTIME_ARCHIVE_MAX_ENTRY_BYTES` | 同通用单条目，默认 4 GiB | Runtime TAR 单条目 |
+| `MIRAFUWA_RUNTIME_ARCHIVE_MAX_ENTRIES` | 100000 | Runtime 独立条目数；NVIDIA 环境超过六万文件 |
 | `GSV_ACCOUNT_REVOKE_TIMEOUT_SECS` | 10 | 退出登录的服务端撤销请求超时 |
 | `GSV_OPENAI_MAX_BODY_BYTES` | 1048576（1 MiB） | OpenAI 请求体 |
 | `GSV_OPENAI_MAX_INPUT_CHARS` | 4096 | OpenAI 朗读文本字符数 |
@@ -103,15 +103,15 @@ SVG 原稿位于 `app/src/assets/brand/`：`gsvf-main-logo.svg` 用于标题栏�
 
 ## Community
 
-Neptune uses the main TRM Community catalog and TRM Account by default. Set these environment variables to use a separate test service.
+Neptune uses the main Mirafuwa Community catalog and Mirafuwa ID by default. Set these environment variables to use a separate test service.
 
 | Variable | Value |
 | --- | --- |
-| TRM_COMMUNITY_API_URL | The Community API base, including /v1/community. |
-| TRM_COMMUNITY_WEB_URL | The Community website base. Publish opens the model editor with GPT-SoVITS selected. |
-| TRM_ACCOUNT_URL | The Account site base. Use the test Account site for local sign-in. |
-| TRM_ACCOUNT_CLIENT_ID | The registered desktop client ID when the test site uses a different one. |
+| MIRAFUWA_COMMUNITY_API_URL | The Community API base, including /v1/community. |
+| MIRAFUWA_COMMUNITY_WEB_URL | The Community website base. Publish opens the model editor with GPT-SoVITS selected. |
+| MIRAFUWA_ACCOUNT_URL | The Account site base. Use the test Account site for local sign-in. |
+| MIRAFUWA_ACCOUNT_CLIENT_ID | The registered desktop client ID when the test site uses a different one. |
 
-The character section reads the Community catalog. The page also shows app announcements, runtime resources, and release notes. An empty Community API override uses the old character feed. The main catalog opens the TRM Community website for publishing. Custom catalog deployments can set their own Community website. Publish appears before Sign in and Refresh. The account name replaces Sign in after authorization.
+The character section reads the Community catalog. The page also shows app announcements, runtime resources, and release notes. An empty Community API override uses the old character feed. The main catalog opens the Mirafuwa Community website for publishing. Custom catalog deployments can set their own Community website. Publish appears before Sign in and Refresh. The account name replaces Sign in after authorization.
 
 Guests can download a public character pack. Community packs use the existing staging and installation controls. Updates install a separate copy so the current character and its settings stay available.

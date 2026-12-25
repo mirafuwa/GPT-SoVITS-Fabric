@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{sync::Mutex, time::Duration};
 use tauri::State;
-use trm_app_protocol::{ApiError, ApiResult};
+use mirafuwa_app_protocol::{ApiError, ApiResult};
 
 use crate::{community_account, community_catalog, root_clone, AppState};
 

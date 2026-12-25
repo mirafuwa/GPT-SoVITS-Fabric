@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric представляет собой программу синтеза речи для Windows на основе [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS).<br>Синтез, управление персонажами, разметка и обучение выполняются в одном клиенте. После установки достаточно следовать подсказкам, чтобы начать работу.
 
-**[Скачать для Windows](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[Официальный сайт](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[Выпуски](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Скачать для Windows](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[Официальный сайт](https://www.mirafuwa.com/)　　[Выпуски](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ GPT-SoVITS Fabric представляет собой программу син�
 
 ### Ресурсы сообщества
 
-На странице сообщества можно просматривать и загружать пакеты персонажей, ресурсы движков, базовые модели и модели выделения голоса. Поддерживаются многопоточная загрузка и её возобновление после прерывания. После входа в учётную запись TRM можно отправить собственных персонажей на публикацию.
+На странице сообщества можно просматривать и загружать пакеты персонажей, ресурсы движков, базовые модели и модели выделения голоса. Поддерживаются многопоточная загрузка и её возобновление после прерывания. После входа в Mirafuwa ID можно отправить собственных персонажей на публикацию.
 
 ### Локальный API и MCP
 
@@ -101,6 +101,6 @@ cd app && npm run dev                         # Предпросмотр инт�
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) предоставляет основные акустические модели и служит основой проекта.
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) предоставляет движок инференса с Vulkan.
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) предоставляет основу архитектуры и интерфейса настольного приложения.
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) предоставляет основу архитектуры и интерфейса настольного приложения.
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) и [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) предоставляют движки и модели выделения голоса.
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) и [audio-slicer](https://github.com/openvpi/audio-slicer) предоставляют средства обработки и нарезки аудио.

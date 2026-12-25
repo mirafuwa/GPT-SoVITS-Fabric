@@ -7,7 +7,7 @@ import {
   useNotify,
   type ErrorNoteAction,
   type ErrorNoteContent,
-} from "trm-ui";
+} from "mirafuwa-ui";
 import { diagnosticContent, unknownDiagnostic, type Diagnostic, type Feature } from "../lib/diagnostics";
 import { diagnosticActions } from "../lib/diagnosticActions";
 

@@ -14,9 +14,14 @@ def build(frontend: Path, output: Path, version: str) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(frontend.rglob("*")):
-            if path.is_file() and path.name not in {"tm_package.json", "tm_signed_release.json"}:
+            if path.is_file() and path.name not in {
+                "mirafuwa_package.json",
+                "mirafuwa_signed_release.json",
+                "tm_package.json",
+                "tm_signed_release.json",
+            }:
                 archive.write(path, path.relative_to(frontend).as_posix())
-        archive.writestr("tm_package.json", json.dumps({"version": version, "package_type": "gui_patch"}))
+        archive.writestr("mirafuwa_package.json", json.dumps({"version": version, "package_type": "gui_patch"}))
     output.with_suffix(output.suffix + ".sha256").write_text(hashlib.sha256(output.read_bytes()).hexdigest() + "\n")
 
 

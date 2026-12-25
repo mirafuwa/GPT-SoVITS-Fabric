@@ -2,9 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { FLOW_MS, NoticeProvider } from "trm-ui";
+import { FLOW_MS, NoticeProvider } from "mirafuwa-ui";
 import { I18nProvider } from "../i18n";
-import { ensurePack } from "../trm/i18n/packs";
+import { ensurePack } from "../mirafuwa/i18n/packs";
 import { CommunityPage } from "./CommunityPage";
 import { setSubmissionsAccount } from "../lib/submissionsCache";
 import { editListingDraft, newDraft, newVersionDraft, prepareSubmission, type CatalogModel, type CommunityAsset, type Draft, type PublishedVersion } from "../lib/communityPublication";
@@ -25,7 +25,7 @@ beforeEach(async () => {
   setSubmissionsAccount(null);
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Object.assign(window, { __TAURI_INTERNALS__: {} });
-  localStorage.setItem("trm.ui.locale", "en-US");
+  localStorage.setItem("mirafuwa.ui.locale", "en-US");
   await ensurePack("en-US");
   invoke.mockReset().mockImplementation(async (command: string, args?: { request?: { action: string } }) => {
     if (command === "community_links") return { enabled: true, accountUrl };
@@ -44,7 +44,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  localStorage.removeItem("trm.ui.locale");
+  localStorage.removeItem("mirafuwa.ui.locale");
   localStorage.removeItem("fabric.community.characterDrafts.v1");
   Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
 });
@@ -84,7 +84,7 @@ it("opens character publishing and My submissions in the signed-in desktop windo
   await act(async () => root.render(<I18nProvider><NoticeProvider><CommunityPage changelog={changelog} announcements={[]} announcementsLoaded /></NoticeProvider></I18nProvider>));
   await act(async () => button("Sign in").click());
   await act(async () => button("Publish").click());
-  const editor = host.querySelector<HTMLElement>('[data-trm-pane="publish"]')!;
+  const editor = host.querySelector<HTMLElement>('[data-mirafuwa-pane="publish"]')!;
   expect(editor.hidden).toBe(false);
   expect(editor.textContent).toContain("Publish character");
   expect(editor.querySelector('[aria-label="Source link"]')).not.toBeNull();
@@ -98,7 +98,7 @@ it("opens character publishing and My submissions in the signed-in desktop windo
     await new Promise(resolve => setTimeout(resolve, 450));
   });
   await act(async () => {});
-  const list = host.querySelector<HTMLElement>('[data-trm-pane="submissions"]')!;
+  const list = host.querySelector<HTMLElement>('[data-mirafuwa-pane="submissions"]')!;
   expect(list.hidden).toBe(false);
   expect(list.textContent).toContain("No submissions need your attention.");
   await act(async () => button("Under review", list).click());
@@ -158,7 +158,7 @@ it("keeps one published read across status switches and preserves results during
   await act(async () => button("Test publisher").click());
   await act(async () => button("My submissions", document.querySelector<HTMLElement>('[role="menu"]:not([inert])')!).click());
   await settleSlide();
-  const list = host.querySelector<HTMLElement>('[data-trm-pane="submissions"]')!;
+  const list = host.querySelector<HTMLElement>('[data-mirafuwa-pane="submissions"]')!;
 
   await act(async () => button("Published", list).click());
   expect(ownedReads).toBe(1);
@@ -220,7 +220,7 @@ it("can jump straight to the last owned page and return from the public author p
   await act(async () => button(signedIn.displayName).click());
   await act(async () => button("My submissions", document.body).click());
   await settleSlide();
-  const submissions = host.querySelector<HTMLElement>('[data-trm-pane="submissions"]')!;
+  const submissions = host.querySelector<HTMLElement>('[data-mirafuwa-pane="submissions"]')!;
   await act(async () => button("Published", submissions).click());
   await settleSlide();
   expect(submissions.querySelector("article")?.textContent).toContain("First result");
@@ -233,7 +233,7 @@ it("can jump straight to the last owned page and return from the public author p
   expect(submissions.querySelector('[aria-current="page"]')?.textContent).toBe("18");
   await act(async () => button("Author page", submissions).click());
   await settleSlide();
-  const author = host.querySelector<HTMLElement>('[data-trm-pane="author"]')!;
+  const author = host.querySelector<HTMLElement>('[data-mirafuwa-pane="author"]')!;
   expect(author.hidden).toBe(false);
   expect(author.querySelector("h2")?.textContent).toContain("Public name");
   expect(author.querySelector("article")?.textContent).toContain("First model");
@@ -292,21 +292,21 @@ it("manages an owned model in My submissions and requires its updated ZIP for a 
   await act(async () => button("Test publisher").click());
   await act(async () => button("My submissions", document.body).click());
   await settleSlide();
-  const publications = host.querySelector<HTMLElement>('[data-trm-pane="submissions"]')!;
+  const publications = host.querySelector<HTMLElement>('[data-mirafuwa-pane="submissions"]')!;
   await act(async () => button("Published", publications).click());
   expect(invoke).toHaveBeenCalledWith("community_publication", { request: { action: "owned", page: 1, limit: 16 } });
 
   await act(async () => button("View", publications).click());
-  const detail = host.querySelector<HTMLElement>('[data-trm-pane="model"]')!;
+  const detail = host.querySelector<HTMLElement>('[data-mirafuwa-pane="model"]')!;
   expect(button("Edit listing", detail)).toBeDefined();
   expect(button("New version", detail)).toBeDefined();
   await settleSlide();
   await act(async () => button("Edit listing", detail).click());
-  const listingEditor = host.querySelector<HTMLElement>('[data-trm-pane="publish"]')!;
+  const listingEditor = host.querySelector<HTMLElement>('[data-mirafuwa-pane="publish"]')!;
   expect(listingEditor.querySelector("h2")?.textContent).toContain("Edit listing");
   expect(listingEditor.querySelector<HTMLTextAreaElement>('textarea[aria-label="Description"]')?.value).toBe(asset.description);
   expect(listingEditor.querySelector('input[aria-label="Link name"]')).toBeNull();
-  expect(listingEditor.querySelector<HTMLElement>('[data-trm-pane="details"]')?.hidden).toBe(false);
+  expect(listingEditor.querySelector<HTMLElement>('[data-mirafuwa-pane="details"]')?.hidden).toBe(false);
 
   await settleSlide();
   await act(async () => listingEditor.querySelector<HTMLButtonElement>('h2 button')!.click());
@@ -320,7 +320,7 @@ it("manages an owned model in My submissions and requires its updated ZIP for a 
   await act(async () => button("New version", actions).click());
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 480)); });
   expect(invoke).toHaveBeenCalledWith("community_publication", { request: { action: "version", id: asset.id, versionId: current.id } });
-  const editor = host.querySelector<HTMLElement>('[data-trm-pane="publish"]')!;
+  const editor = host.querySelector<HTMLElement>('[data-mirafuwa-pane="publish"]')!;
   expect(editor.textContent).toContain("Current version v1");
   expect(editor.textContent).toContain(path);
   expect(editor.textContent).toContain("fixed-revision-for-v1");

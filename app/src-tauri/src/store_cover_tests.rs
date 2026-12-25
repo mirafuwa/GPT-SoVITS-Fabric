@@ -1,7 +1,7 @@
 use super::*;
 use std::io::{Read, Write};
 
-const URL: &str = "https://api.turingmirror.com/v1/community/assets/cover-local-test/cover";
+const URL: &str = "https://api.mirafuwa.com/v1/community/assets/cover-local-test/cover";
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\ncover fixture";
 
 fn pack(root: &Path, cfg: Value, cover: Option<(&str, &[u8])>) -> PathBuf {

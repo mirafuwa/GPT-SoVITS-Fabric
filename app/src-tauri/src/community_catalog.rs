@@ -7,12 +7,12 @@ use std::time::Duration;
 use reqwest::{blocking::Client, Url};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use trm_app_protocol::{ApiError, ApiResult};
+use mirafuwa_app_protocol::{ApiError, ApiResult};
 
-pub(crate) const PRODUCT_ID: &str = "com.turingmirror.gpt-sovits-fabric";
+pub(crate) const PRODUCT_ID: &str = "com.mirafuwa.gptsovitsfabric";
 pub(crate) const FAMILY: &str = "gpt-sovits";
-const DEFAULT_API: &str = "https://api.turingmirror.com/v1/community";
-const DEFAULT_ACCOUNT: &str = "https://account.turingmirror.com";
+const DEFAULT_API: &str = "https://api.mirafuwa.com/v1/community";
+const DEFAULT_ACCOUNT: &str = "https://id.mirafuwa.com";
 /// Sent with every Community and Account request, so the service can tell releases apart.
 pub(crate) const USER_AGENT: &str = concat!("GPT-SoVITS-Fabric/", env!("CARGO_PKG_VERSION"));
 
@@ -44,15 +44,15 @@ fn public_url(value: &str) -> Result<Url, String> {
 /// Release builds always use the official service; other addresses are for development.
 fn api_setting(root: &Path) -> String {
     cfg!(debug_assertions)
-        .then(|| setting(root, "TRM_COMMUNITY_API_URL", "community_api_url"))
+        .then(|| setting(root, "MIRAFUWA_COMMUNITY_API_URL", "community_api_url"))
         .flatten()
         .unwrap_or_else(|| DEFAULT_API.to_owned())
 }
 
-/// The TRM Account address, fixed to the official one in release builds.
+/// The Mirafuwa ID address, fixed to the official one in release builds.
 pub(crate) fn account_setting() -> String {
     cfg!(debug_assertions)
-        .then(|| std::env::var("TRM_ACCOUNT_URL").ok())
+        .then(|| std::env::var("MIRAFUWA_ACCOUNT_URL").ok())
         .flatten()
         .unwrap_or_else(|| DEFAULT_ACCOUNT.to_owned())
 }
@@ -294,7 +294,7 @@ pub fn catalog(root: &Path, prefer_remote: bool) -> Option<Value> {
     } else {
         match public_url(&configured).and_then(|url| load_entries(&url)) {
             Ok(entries) => {
-                let _ = trm_app_protocol::discovery::write_json(
+                let _ = mirafuwa_app_protocol::discovery::write_json(
                     &cache,
                     &json!({ "url": configured, "entries": entries }),
                 );

@@ -17,7 +17,7 @@ export const CREDITS: CreditGroup[] = [
   {
     titleKey: "credits.desktop",
     items: [
-      { name: "RVC Fabric", url: "https://github.com/Turing-Mirror/RVC-Fabric" },
+      { name: "RVC Fabric", url: "https://github.com/mirafuwa/RVC-Fabric" },
     ],
   },
   {

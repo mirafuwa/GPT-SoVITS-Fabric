@@ -46,7 +46,7 @@ import { t } from "./i18n/t";
 import { hasBackend } from "./lib/host";
 import { useLanLayout, useSyncLanLayout } from "./lib/layout";
 import { navPages, type PageId } from "./lib/nav";
-import { DialNav } from "./trm";
+import { DialNav } from "./mirafuwa";
 
 /**
  * 合成完成多少次之后问一句「要不要关注」。

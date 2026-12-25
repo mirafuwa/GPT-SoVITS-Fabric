@@ -1,12 +1,12 @@
-/** 组件实现在 TRM UI（vendor: ../trm）。产品侧只经这里引用，换实现时页面不用改。 */
+/** 组件实现在 Mirafuwa UI（vendor: ../mirafuwa）。产品侧只经这里引用，换实现时页面不用改。 */
 import { useState } from "react";
-import { BottomSheet, Dropdown, Icon } from "../trm";
+import { BottomSheet, Dropdown, Icon } from "../mirafuwa";
 import { t } from "../i18n";
 import { useLanLayout } from "../lib/layout";
 
-export { Field, RangeBar, Slider, SliderValue, Toggle } from "../trm";
+export { Field, RangeBar, Slider, SliderValue, Toggle } from "../mirafuwa";
 
-/** 下拉选择。用 TRM 的 Dropdown 代替原生 select，与 RVC Fabric 一致。
+/** 下拉选择。用 Mirafuwa UI 的 Dropdown 代替原生 select，与 RVC Fabric 一致。
  *  已保存的值不在列表里时保留并注明，空列表时显示占位项。
  *  网页端手机布局（isLan 且宽小于 768px）下改为底部选项面板。 */
 export function Select<T extends string = string>({

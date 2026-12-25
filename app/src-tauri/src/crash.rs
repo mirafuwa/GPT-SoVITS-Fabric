@@ -64,7 +64,10 @@ pub fn asio_drivers() -> Vec<String> {
                 .trim()
                 .to_string();
             // 支持渠道让用户改名停用过的会带这个后缀，别再算进嫌疑人里。
-            if sub.is_empty() || sub.ends_with(".tm-disabled") {
+            if sub.is_empty()
+                || sub.ends_with(".mirafuwa-disabled")
+                || sub.ends_with(".tm-disabled")
+            {
                 continue;
             }
             if !out.contains(&sub) {

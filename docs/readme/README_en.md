@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric is a Windows speech synthesis application built on [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS).<br>Synthesis, character management, annotation, and training are all handled in one client. After installation, follow the setup guide to get started.
 
-**[Download for Windows](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[Official website](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[Releases](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Download for Windows](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[Official website](https://www.mirafuwa.com/)　　[Releases](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ The annotation editor checks for missing audio, empty text, and duplicate entrie
 
 ### Community resources
 
-Browse and download character packages, engine resources, base models, and vocal separation models on the community page. Downloads support multiple threads and can resume after an interruption. Sign in to your TRM account to submit your own characters.
+Browse and download character packages, engine resources, base models, and vocal separation models on the community page. Downloads support multiple threads and can resume after an interruption. Sign in to your Mirafuwa ID to submit your own characters.
 
 ### Local API and MCP
 
@@ -101,6 +101,6 @@ The source code is licensed under the [MIT License](../../app/src-tauri/engine-p
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) provides the core acoustic models and upstream foundation.
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) provides the Vulkan inference engine.
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) provides the foundation for the desktop architecture and interface.
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) provides the foundation for the desktop architecture and interface.
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) and [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) provide vocal separation engines and models.
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) and [audio-slicer](https://github.com/openvpi/audio-slicer) provide audio processing and slicing.

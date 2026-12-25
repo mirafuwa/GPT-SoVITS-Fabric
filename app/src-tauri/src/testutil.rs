@@ -17,7 +17,7 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// 特征的残留，用产品前缀命名的测试夹具会被自己的清理逻辑当垃圾删掉。
 pub fn scratch(tag: &str) -> PathBuf {
     let p = std::env::temp_dir().join(format!(
-        "trm-t-{}-{}-{}",
+        "mirafuwa-t-{}-{}-{}",
         tag,
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)

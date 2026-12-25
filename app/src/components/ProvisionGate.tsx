@@ -1,4 +1,4 @@
-import { DockableModal, TransferProgress } from "trm-ui";
+import { DockableModal, TransferProgress } from "mirafuwa-ui";
 import { invoke } from "../lib/invoke";
 import { diagnosticContent, errorWithTitle, isCancelled, readDiagnostic } from "../lib/diagnostics";
 import { listen } from "../lib/events";

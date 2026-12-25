@@ -53,11 +53,11 @@ class CatalogMirrorTests(unittest.TestCase):
         self.assertNotIn("/-/releases/", json.dumps(result))
         self.assertNotIn("cnb_repo", result)
         self.assertNotIn("sha256_urls", result["runtimes"]["nvidia"]["parts"][0])
-        target = "https://cdn.turingmirror.com/f/gpt-sovits-fabric/GPT-SoVITS-Fabric-Setup-1.0.0.exe"
+        target = "https://cdn.mirafuwa.com/f/gpt-sovits-fabric/GPT-SoVITS-Fabric-Setup-1.0.0.exe"
         self.assertEqual(result["app"]["urls"], [target])
         self.assertEqual(result["app"]["gui"]["url"], target)
         self.assertEqual(result["manifest_urls"], [
-            "https://www.turingmirror.com/releases/gpt-sovits-fabric/index.json",
+            "https://cdn.mirafuwa.com/releases/gpt-sovits-fabric/index.json",
         ])
 
     def test_an_asset_without_a_mirror_is_an_error(self):

@@ -73,7 +73,7 @@ export function RoleAssetsDialog({ role, onClose, onChanged }: {
     }
   };
 
-  // Above page controls (40), below TRM dropdown popovers (70).
+  // Above page controls (40), below Mirafuwa UI dropdown popovers (70).
   return <Modal z={60} onBackdrop={busy ? undefined : onClose}>
     <section role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy}
       onClick={e => e.stopPropagation()}

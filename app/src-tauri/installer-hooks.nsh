@@ -1,8 +1,9 @@
 ; GPT-SoVITS Fabric —— NSIS 安装器钩子
 ;
-; Tauri 的 NSIS 模板本来就做的事，这里不要重复做：
+; Tauri 的自定义 NSIS 模板（nsis-installer.nsi）本来就做的事，这里不要重复做：
 ;   - 目录选择页（正常安装显示，OTA 静默安装自动跳过）
-;   - 把安装目录写进 HKCU\Software\Turing-Mirror\GPT-SoVITS Fabric，下次升级读回来
+;   - 优先读取 HKCU\Software\Mirafuwa\GPT-SoVITS Fabric，读不到再回退读取旧发行商
+;     HKCU\Software\Turing-Mirror\GPT-SoVITS Fabric（及小写 turingmirror），再写入新键并清理旧键
 ;   - 默认装到 %LOCALAPPDATA%\GPT-SoVITS Fabric，不要管理员权限
 ;   - 按打包清单删除随包文件（RMDir 不带 /r，事后下载的东西它不认识）
 ;
@@ -10,22 +11,6 @@
 ; 的 Python 环境、pretrained_models 是几百 MB 底模，两者都不在打包清单里，
 ; 模板卸载完会原样留在盘上。训练产物在 User_Data\train 下，跟着「是否保留
 ; 用户数据」一起走。
-;
-; ── 这份文件以前整份是 RVC Fabric 的 ─────────────────────────────────────
-; 90 行里 8 处写着 RVC：注册表键 `HKCU\Software\Turing-Mirror\RVC Fabric`、
-; 默认目录 `%LOCALAPPDATA%\RVC Fabric`、卸载删「RVC Fabric 启动器.lnk」。
-; 而 tauri.conf.json 的 productName 已经是 GPT-SoVITS Fabric —— 两边对不上，
-; 装的是一个名字、清理的是另一个名字，卸载必留残骸。
-;
-; 里面还有整段「清掉 Python 双程序版残骸」「拆掉 Inno 那一套的痕迹」——
-; 那是 RVC 从旧架构迁过来的历史。**这个产品从来没发布过**，没有任何旧版本
-; 需要迁移，那些 Delete 一条都不会命中。
-;
-; 非 ASCII 路径的警告也删了。RVC 那条的理由是「faiss 读不了检索库」，
-; 这个产品没有检索库；而上游 GPT-SoVITS 在每一处 torch.save 都自带了
-; `my_save` 绕开中文路径（process_ckpt.py / utils.py / prepare_datasets 全都有）。
-; 没有证据说明中文路径会坏，就不该弹一个吓人的框。真在内测里撞见了，
-; 带着真实的理由再加回来。
 
 Var KeepUserData
 

@@ -2,9 +2,9 @@
 
 **开箱即用的 GPT-SoVITS 桌面客户端**
 
-基于 [RVC-Boss/GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) 深度定制 · 由 [Project TRM](https://github.com/Turing-Mirror) 开发维护
+基于 [RVC-Boss/GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) 深度定制 · 由 [Mirafuwa](https://github.com/mirafuwa) 开发维护
 
-[GitHub 仓库](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric) · [CNB 制品下载](https://cnb.cool/Turing-Mirror/GPT-SoVITS-Fabric-Releases)
+[官网](https://www.mirafuwa.com/) · [GitHub 仓库](https://github.com/mirafuwa/GPT-SoVITS-Fabric)
 
 **社媒**　[哔哩哔哩 @图灵镜](https://space.bilibili.com/3546871148579062)　·　[抖音 @图灵镜](https://v.douyin.com/6NxXcrKK9cc)（抖音号 `TuringMirror`）　·　[小红书 @图灵镜](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094)（小红书号 `TuringMirror`）　·　QQ 群 @图灵镜社区（群号 `1077458748`）
 
@@ -40,4 +40,4 @@ GPT-SoVITS Fabric 是面向 Windows 的语音合成桌面软件。无需自行�
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) — 核心模型与上游基础
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) · [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) — 人声分离引擎与模型来源
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) — 音频处理
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) — 桌面端架构与界面来源
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) — 桌面端架构与界面来源

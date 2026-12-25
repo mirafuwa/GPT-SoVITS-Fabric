@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "trm-ui/styles.css";
+@import "mirafuwa-ui/styles.css";
 
 /* ---- 产品层：弹窗外壳与展开区（与 RVC Fabric 一致） ---- */
 /* 弹窗。底色淡入，面板从略低、略小的位置浮上来；关闭时反过来。
@@ -41,7 +41,7 @@
 }
 
 /* Embedded hosts own the outer window; application navigation stays intact. */
-[data-trm-host="embedded"] .native-window-controls { display: none; }
+[data-mirafuwa-host="embedded"] .native-window-controls { display: none; }
 
 /* Home fills the page; only complete role cards and recent strips are shown. */
 .home-page { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -96,7 +96,7 @@
 
 /* Catalog transitions grow with their content; the surrounding page owns scrolling.
    QueueList's default containment otherwise traps wheel/trackpad input here. */
-.trm-queue-list.catalog-transition { overscroll-behavior: auto; }
+.mirafuwa-queue-list.catalog-transition { overscroll-behavior: auto; }
 
 /* 局域网浏览器顶部的控制权状态条。 */
 .lan-bar {
@@ -169,7 +169,7 @@
 :root[data-lan-layout="phone"] [data-popover] [role="menuitem"],
 :root[data-lan-layout="phone"] [data-popover] [role="menuitemcheckbox"],
 :root[data-lan-layout="phone"] [role="combobox"],
-:root[data-lan-layout="phone"] .trm-workbench-back {
+:root[data-lan-layout="phone"] .mirafuwa-workbench-back {
   min-height: 44px;
 }
 

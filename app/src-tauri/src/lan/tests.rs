@@ -70,7 +70,7 @@ impl TestServer {
             .post(format!("{}{path}", self.base))
             .header("Origin", &self.base)
             .header("Cookie", cookie)
-            .header("X-TRM-CSRF", csrf)
+            .header("X-Mirafuwa-CSRF", csrf)
             .header("Content-Type", "application/json")
             .body(body.to_string())
     }
@@ -132,8 +132,8 @@ impl TestServer {
             .post(format!("{}/lan/upload", self.base))
             .header("Origin", &self.base)
             .header("Cookie", cookie)
-            .header("X-TRM-CSRF", csrf)
-            .header("X-TRM-Filename", name)
+            .header("X-Mirafuwa-CSRF", csrf)
+            .header("X-Mirafuwa-Filename", name)
             .body(data.to_owned())
             .send()
             .await
@@ -410,7 +410,7 @@ async fn guards_conflicts_takeover_and_device_isolation() {
         .client
         .post(format!("{}/lan/control", server.base))
         .header("Cookie", &cookie)
-        .header("X-TRM-CSRF", csrf)
+        .header("X-Mirafuwa-CSRF", csrf)
         .header("Origin", "http://evil.invalid")
         .header("Content-Type", "application/json")
         .body(json!({"action":"acquire"}).to_string())
@@ -547,7 +547,7 @@ fn obsolete_tls_identity_does_not_block_existing_lan_data() {
 
 #[test]
 fn persisted_identity_survives_restart_without_persisting_session_secrets() {
-    use trm_app_protocol::lan::devices::DeviceKind;
+    use mirafuwa_app_protocol::lan::devices::DeviceKind;
     let root = crate::testutil::scratch("lan-persistence");
     let lan = Lan::open(root.clone(), root.join("frontend"), None).unwrap();
     let invite = lan.invites.create(None).unwrap();

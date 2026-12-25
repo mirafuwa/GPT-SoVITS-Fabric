@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric es una aplicación de síntesis de voz para Windows desarrollada a partir de [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS).<br>La síntesis, la gestión de personajes, la anotación y el entrenamiento se realizan en un mismo cliente. Tras la instalación, basta con seguir las indicaciones para empezar a utilizarlo.
 
-**[Descargar para Windows](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[Sitio web oficial](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[Versiones publicadas](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Descargar para Windows](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[Sitio web oficial](https://www.mirafuwa.com/)　　[Versiones publicadas](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ Antes de guardar, el editor de anotaciones comprueba si faltan audios, si hay te
 
 ### Recursos de la comunidad
 
-En la página de la comunidad puede explorar y descargar paquetes de personajes, recursos del motor, modelos base y modelos de separación de voz. Las descargas admiten varios hilos y se pueden reanudar tras una interrupción. Inicie sesión con su cuenta TRM para enviar sus propios personajes.
+En la página de la comunidad puede explorar y descargar paquetes de personajes, recursos del motor, modelos base y modelos de separación de voz. Las descargas admiten varios hilos y se pueden reanudar tras una interrupción. Inicie sesión con su Mirafuwa ID para enviar sus propios personajes.
 
 ### API local y MCP
 
@@ -101,6 +101,6 @@ El código fuente se distribuye bajo la [licencia MIT](../../app/src-tauri/engin
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) proporciona los modelos acústicos principales y la base del proyecto.
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) proporciona el motor de inferencia con Vulkan.
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) proporciona la base de la arquitectura y la interfaz de escritorio.
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) proporciona la base de la arquitectura y la interfaz de escritorio.
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) y [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) proporcionan los motores y modelos de separación de voz.
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) y [audio-slicer](https://github.com/openvpi/audio-slicer) proporcionan las funciones de procesamiento y segmentación de audio.

@@ -4,9 +4,9 @@ import { CatalogTransition } from "./CatalogTransition";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke, invokeFor } from "../lib/invoke";
 import { Block, Btn, Group, ListItem } from "./ui";
-import { askConfirm } from "trm-ui/fabric";
+import { askConfirm } from "mirafuwa-ui/fabric";
 import { t } from "../i18n/t";
-import { Ring, Pager, useDir } from "../trm";
+import { Ring, Pager, useDir } from "../mirafuwa";
 import { listText } from "../lib/text";
 import { isDesktop } from "../lib/host";
 
@@ -248,7 +248,7 @@ export function StorageSection() {
                             disabled={empty || busy}
                             checked={picked[row.exp]?.has(k.id) ?? false}
                             onChange={() => toggle(row.exp, k.id)}
-                            className="trm-check"
+                            className="mirafuwa-check"
                           />
                           <span>{t(k.labelKey)}</span>
                           <span className="font-mono text-[11.5px] text-[var(--meta)] tabular-nums">

@@ -1,7 +1,7 @@
-// Local adapter of TRM-UI 4b046ad ImageCropDialog; only the error renderer differs.
+// Local adapter of Mirafuwa-UI 4b046ad ImageCropDialog; only the error renderer differs.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useI18n } from "trm-ui";
-import { useModalKeys, usePageActive, ModalLayer, useLeaving } from "../trm";
+import { useI18n } from "mirafuwa-ui";
+import { useModalKeys, usePageActive, ModalLayer, useLeaving } from "../mirafuwa";
 import { ErrorNote } from "./ErrorNote";
 import { errorWithTitle, readDiagnostic } from "../lib/diagnostics";
 import { Btn } from "./ui";

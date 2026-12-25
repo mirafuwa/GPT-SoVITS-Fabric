@@ -1,7 +1,7 @@
 import { readDiagnostic, errorWithTitle } from "../lib/diagnostics";
 import { useErrorNoticeEffect } from "../components/ErrorNote";
 import { useEffect, useRef, useState } from "react";
-import { usePageLeave } from "trm-ui";
+import { usePageLeave } from "mirafuwa-ui";
 import { invoke } from "../lib/invoke";
 import { Block, Btn, Group, ListItem, PageHead, PagePad } from "../components/ui";
 import { QrDialog } from "../components/QrDialog";
@@ -15,7 +15,7 @@ import { ApiSection } from "../components/ApiSection";
 import { LanSection } from "../components/LanSection";
 import { t } from "../i18n/t";
 import { useI18n } from "../i18n";
-import { askConfirm } from "trm-ui/fabric";
+import { askConfirm } from "mirafuwa-ui/fabric";
 import { DiagnosticsDialog, type DiagReport } from "../components/DiagnosticsDialog";
 import { FindingList, type Finding } from "../components/FindingList";
 import { scheduleScrollToId, scrollPaneToId } from "../lib/scrollPane";

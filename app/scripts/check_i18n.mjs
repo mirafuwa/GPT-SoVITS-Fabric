@@ -196,7 +196,7 @@ const DYNAMIC_PREFIXES = [
   "review.badge.",
   "review.sourceState.",
   "s.annot.issue.",
-  // TRM UI 组件库的文案（随 app/src/trm 整段同步），本产品没用到的组件也保留原样。
+  // Mirafuwa UI 组件库的文案（随 app/src/mirafuwa 整段同步），本产品没用到的组件也保留原样。
   "ui.",
 ];
 

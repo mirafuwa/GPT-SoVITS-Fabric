@@ -1,4 +1,4 @@
-//! In-process browser host. Pairing and authorization belong to trm-app-protocol.
+//! In-process browser host. Pairing and authorization belong to mirafuwa-app-protocol.
 mod files;
 mod resources;
 mod rpc;
@@ -20,7 +20,7 @@ use std::{
 };
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tokio::sync::{broadcast, watch};
-use trm_app_protocol::lan::{
+use mirafuwa_app_protocol::lan::{
     devices::DeviceStore,
     invite::InviteManager,
     lease::{ControlCaller, Holder, Lease, LeaseManager},
@@ -80,8 +80,8 @@ impl From<ErrorCode> for Error {
         Self::code(&e.to_string())
     }
 }
-impl From<trm_app_protocol::lan::LanError> for Error {
-    fn from(e: trm_app_protocol::lan::LanError) -> Self {
+impl From<mirafuwa_app_protocol::lan::LanError> for Error {
+    fn from(e: mirafuwa_app_protocol::lan::LanError) -> Self {
         crate::logging::shell_log!("LAN protocol: {e}");
         e.code.into()
     }

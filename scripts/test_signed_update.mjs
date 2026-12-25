@@ -14,7 +14,7 @@ test('release pipeline binds every field and file to the publisher', () => {
     const id = Buffer.from('testkey1');
     const rawPublic = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32);
     const packet = Buffer.concat([Buffer.from('Ed'), id, rawPublic]);
-    const config = { identifier: 'com.turingmirror.gpt-sovits-fabric', plugins: { updater: {
+    const config = { identifier: 'com.mirafuwa.gptsovitsfabric', plugins: { updater: {
       pubkey: Buffer.from('untrusted comment: test\n' + packet.toString('base64') + '\n').toString('base64'),
     } } };
     const signer = (file) => {

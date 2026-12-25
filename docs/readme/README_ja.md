@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric は、[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) を基に開発された Windows 向けの音声合成ソフトウェアです。<br>音声合成、キャラクター管理、注釈、学習を一つのクライアントで行えます。インストール後は、案内に従って利用を開始できます。
 
-**[Windows 版をダウンロード](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[公式サイト](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[リリース](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Windows 版をダウンロード](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[公式サイト](https://www.mirafuwa.com/)　　[リリース](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ GPT-SoVITS Fabric は、[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) を
 
 ### コミュニティのリソース
 
-コミュニティページで、キャラクターパッケージ、エンジンリソース、ベースモデル、ボーカル分離モデルを閲覧してダウンロードできます。ダウンロードはマルチスレッドと中断後の再開に対応しています。TRM のアカウントでログインすると、自分のキャラクターを投稿できます。
+コミュニティページで、キャラクターパッケージ、エンジンリソース、ベースモデル、ボーカル分離モデルを閲覧してダウンロードできます。ダウンロードはマルチスレッドと中断後の再開に対応しています。Mirafuwa IDでログインすると、自分のキャラクターを投稿できます。
 
 ### ローカル API と MCP
 
@@ -101,6 +101,6 @@ cd app && npm run dev                         # ブラウザーでのみ画面�
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) は、中核となる音響モデルと上流の基盤を提供しています。
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) は、Vulkan 推論エンジンを提供しています。
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) は、デスクトップのアーキテクチャと画面の基盤を提供しています。
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) は、デスクトップのアーキテクチャと画面の基盤を提供しています。
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) と [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) は、ボーカル分離エンジンと分離モデルを提供しています。
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) と [audio-slicer](https://github.com/openvpi/audio-slicer) は、音声処理と音声分割の機能を提供しています。

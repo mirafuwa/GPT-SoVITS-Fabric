@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 import { isAllowedRemoteCover, remoteCovers, roleCoverSrc, resolveCover } from "./cover";
 import coverPolicy from "../../config/cover-policy.json";
 
-const REMOTE = "https://api.turingmirror.com/v1/community/assets/ms-a-1/cover?v=abc";
+const REMOTE = "https://api.mirafuwa.com/v1/community/assets/ms-a-1/cover?v=abc";
 const CACHED = "C:/User_Data/cover_cache/1ca0c1221b36a43a9076149e.jpg";
 
 beforeEach(() => {
@@ -68,14 +68,14 @@ describe("shared remote cover policy", () => {
   });
 
   it.each([
-    "https://tracker.example/cover.png", "https://api.turingmirror.com.evil.test/x",
-    "http://api.turingmirror.com/x", "https://localhost/x", "https://localhost.localdomain/x",
+    "https://tracker.example/cover.png", "https://api.mirafuwa.com.evil.test/x",
+    "http://api.mirafuwa.com/x", "https://localhost/x", "https://localhost.localdomain/x",
     "https://127.0.0.1/x", "https://127.2.3.4/x", "https://2130706433/x", "https://0x7f000001/x",
     "https://10.0.0.1/x", "https://172.16.0.1/x", "https://192.168.0.1/x", "https://169.254.1.1/x", "https://100.64.0.1/x",
     "https://[::1]/x", "https://[fc00::1]/x", "https://[fe80::1]/x", "https://8.8.8.8/x",
-    "https://user:pass@api.turingmirror.com/x", "https://@api.turingmirror.com/x",
-    "https://api.turingmirror.com@127.0.0.1/x", "https://api.turingmirror.com\\@tracker.example/x",
-    "https://api.turingmirror.com\n.evil.test/x", "ftp://cnb.cool/x", "not a URL",
+    "https://user:pass@api.mirafuwa.com/x", "https://@api.mirafuwa.com/x",
+    "https://api.mirafuwa.com@127.0.0.1/x", "https://api.mirafuwa.com\\@tracker.example/x",
+    "https://api.mirafuwa.com\n.evil.test/x", "ftp://cnb.cool/x", "not a URL",
   ])("rejects %s before collecting or displaying even a cached cover", url => {
     expect(isAllowedRemoteCover(url)).toBe(false);
     expect(remoteCovers([{ cover: url }])).toEqual([]);

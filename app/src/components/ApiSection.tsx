@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { invoke } from "../lib/invoke";
 import { openExternal } from "../lib/external";
-import { Block, Btn, Group, ListItem, Switch, TextInput } from "../trm";
+import { Block, Btn, Group, ListItem, Switch, TextInput } from "../mirafuwa";
 import { t } from "../i18n/t";
 
 /** MCP 客户端配置里使用的服务名。 */
 const SERVER_NAME = "gpt-sovits-fabric";
-const DOCS_URL = "https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/blob/main/docs/api-v1.md";
+const DOCS_URL = "https://github.com/mirafuwa/GPT-SoVITS-Fabric/blob/main/docs/api-v1.md";
 const PORT_MIN = 1024;
 const PORT_MAX = 65535;
 

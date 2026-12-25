@@ -1,7 +1,7 @@
-// Local error presentation; lifecycle and recovery controls from TRM-UI b021f728.
+// Local error presentation; lifecycle and recovery controls from Mirafuwa-UI b021f728.
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from "react";
 import { t } from "../i18n/t";
-import { copyText } from "trm-ui";
+import { copyText } from "mirafuwa-ui";
 import { diagnosticContent, errorWithTitle } from "../lib/diagnostics";
 
 type Props = {

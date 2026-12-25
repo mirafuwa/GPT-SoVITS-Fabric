@@ -145,7 +145,9 @@ pub async fn upload(
         .uploads
         .check(&session.holder.device_id)
         .map_err(|_| Error::code("rate_limited"))?;
-    let name = percent_encoding::percent_decode_str(text(&headers, "x-trm-filename").unwrap_or(""))
+    let name = percent_encoding::percent_decode_str(
+        text(&headers, "x-mirafuwa-filename").unwrap_or(""),
+    )
         .decode_utf8()
         .map_err(|_| Error::code("invalid_path"))?
         .into_owned();
@@ -161,7 +163,7 @@ pub async fn upload(
     if !UPLOAD_EXTENSIONS.contains(&ext.as_str()) {
         return Err(Error::code("unsupported_file"));
     }
-    let limit = if ext == "zip" && text(&headers, "x-trm-upload-kind") == Some("dataset") {
+    let limit = if ext == "zip" && text(&headers, "x-mirafuwa-upload-kind") == Some("dataset") {
         DATASET_LIMIT
     } else if matches!(ext.as_str(), "zip" | "pth" | "ckpt") {
         PACK_LIMIT

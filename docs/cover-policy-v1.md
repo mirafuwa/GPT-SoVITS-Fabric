@@ -2,9 +2,9 @@
 
 角色包中的远程 `cover` 只接受 HTTPS，主机必须精确匹配 `app/config/cover-policy.json` 的 `allowedHosts`。该文件由前端 `cover.ts` 导入，并由后端 `config.rs` 编译读取；两侧没有各自维护的主机名单。IP 字面值、localhost、私网和链路本地地址、凭据、非名单域名及 HTTP 不符合策略。后端对每个候选下载地址和重定向目标使用相同检查。
 
-2026-12-04 核对的来源为网站 `https://www.turingmirror.com/releases/gpt-sovits-fabric/index.json`、CNB 发布仓的 `index.json` 与 `catalog/online_catalog.snippet.json`，以及社区 `/v1/community/assets?productId=com.turingmirror.gpt-sovits-fabric&limit=100` 的完整三页，共 283 个角色。社区适配器将 `coverUploadId` 转成 API 的封面地址，不直接使用 metadata 的 `coverSource`。
+2026-12-04 核对的来源为网站 `https://cdn.mirafuwa.com/releases/gpt-sovits-fabric/index.json`、CNB 发布仓的 `index.json` 与 `catalog/online_catalog.snippet.json`，以及社区 `/v1/community/assets?productId=com.mirafuwa.gptsovitsfabric&limit=100` 的完整三页，共 283 个角色。社区适配器将 `coverUploadId` 转成 API 的封面地址，不直接使用 metadata 的 `coverSource`。
 
-当前名单为：`api.turingmirror.com`（283 个角色的实际封面入口）、`cnb.cool`（目录封面及 git-raw 兜底）、`asset.cnb.cool`（CNB 封面附件请求的实际 302 目标）。网站目录本身的主机不是图片主机。ModelScope 在上述目录中用于模型及 Runtime 下载，没有发现实际封面使用，因此未加入。不得仅因某地址出现在模型下载字段或来源介绍中就扩大封面名单。
+当前名单为：`api.mirafuwa.com`（283 个角色的实际封面入口）、`cnb.cool`（目录封面及 git-raw 兜底）、`asset.cnb.cool`（CNB 封面附件请求的实际 302 目标）。网站目录本身的主机不是图片主机。ModelScope 在上述目录中用于模型及 Runtime 下载，没有发现实际封面使用，因此未加入。不得仅因某地址出现在模型下载字段或来源介绍中就扩大封面名单。
 
 模型页、首页、合成页及标注页只显示后端返回的本地封面缓存。未缓存、下载失败或地址不符合策略时继续使用原生成图；原重试机制成功后补上封面，没有新增提示或用户操作。本地包内封面及换封面的版本参数保留。商店和社区页的前端直连兜底保留；它们共用的后端下载路径也使用该主机检查。
 

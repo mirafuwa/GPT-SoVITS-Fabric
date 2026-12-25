@@ -12,13 +12,18 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-CDN_BASE = "https://cdn.turingmirror.com/f"
-BUCKET = "trm-releases"
+CDN_BASE = "https://cdn.mirafuwa.com/f"
+RELEASES_BASE = "https://cdn.mirafuwa.com/releases"
+BUCKET = "mirafuwa-releases"
 MIME = "application/vnd.microsoft.portable-executable"
 
 
 def installer_url(slug: str, name: str) -> str:
     return f"{CDN_BASE}/{slug}/{quote(name)}"
+
+
+def release_url(slug: str, name: str) -> str:
+    return f"{RELEASES_BASE}/{slug}/{quote(name)}"
 
 
 def download_identity(url: str) -> tuple[str, int] | None:
@@ -43,11 +48,11 @@ class R2Publisher:
         self.headers = None
 
     def wrangler(self, *args: str, capture: bool = False):
-        executable = os.environ.get("TRM_WRANGLER") or shutil.which("wrangler")
+        executable = os.environ.get("MIRAFUWA_WRANGLER") or shutil.which("wrangler")
         if not executable:
-            local = Path(__file__).resolve().parents[2] / "TRM-Nexus/services/community/node_modules/wrangler/bin/wrangler.js"
+            local = Path(__file__).resolve().parents[2] / "Mirafuwa-Nexus/services/community/node_modules/wrangler/bin/wrangler.js"
             if not local.is_file():
-                raise RuntimeError("Install Wrangler or set TRM_WRANGLER to its executable or wrangler.js.")
+                raise RuntimeError("Install Wrangler or set MIRAFUWA_WRANGLER to its executable or wrangler.js.")
             executable = str(local)
         command = (["node", executable] if executable.endswith(".js") else [executable]) + list(args)
         result = subprocess.run(command, check=True, text=True, encoding="utf-8",
@@ -122,3 +127,11 @@ class R2Publisher:
         # Both public downloads have passed before any old version is removed.
         for key in obsolete:
             self.wrangler("r2", "object", "delete", f"{self.bucket}/{key}", "--remote")
+
+    def publish_manifests(self, files: dict[str, Path]) -> None:
+        """Upload release manifests to R2 under releases/<slug>/<name>."""
+        for name, path in files.items():
+            self.wrangler(
+                "r2", "object", "put", f"{self.bucket}/releases/{self.slug}/{name}",
+                "--file", str(path), "--content-type", "application/json", "--remote",
+            )

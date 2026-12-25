@@ -11,7 +11,7 @@ use std::{
 };
 use tauri::{AppHandle, Listener, Manager};
 use tauri_plugin_opener::OpenerExt;
-use trm_app_protocol::{discovery::Installation, jobs::JobContext, *};
+use mirafuwa_app_protocol::{discovery::Installation, jobs::JobContext, *};
 // The pinned shared generator serializes both unit and non-unit command results.
 #[allow(clippy::unit_arg)]
 mod generated_ui {
@@ -20,7 +20,7 @@ mod generated_ui {
         app: tauri::AppHandle,
         command: &str,
         args: serde_json::Value,
-    ) -> trm_app_protocol::ApiResult {
+    ) -> mirafuwa_app_protocol::ApiResult {
         dispatch_ui(app, command, args).await
     }
 }
@@ -139,22 +139,22 @@ fn synthesize_capability() -> Value {
         "roleId": {
             "type": "string",
             "minLength": 1,
-            "x-trm-kind": "resource",
-            "x-trm-resource": "gsv.character",
+            "x-mirafuwa-kind": "resource",
+            "x-mirafuwa-resource": "gsv.character",
         },
         "text": { "type": "string", "minLength": 1 },
         "referenceAudio": {
             "type": "string",
             "minLength": 1,
-            "x-trm-kind": "file",
-            "x-trm-media": "audio",
+            "x-mirafuwa-kind": "file",
+            "x-mirafuwa-media": "audio",
         },
         "referenceText": { "type": "string" },
         "referenceLanguage": { "type": "string", "enum": REFERENCE_LANGUAGES },
         "backend": { "type": "string", "enum": ["cuda", "vulkan"], "default": "cuda" },
         "parameters": synthesis_parameters(),
         "format": { "type": "string", "enum": ["wav", "flac", "mp3", "m4a"], "default": "wav" },
-        "outputDirectory": { "type": "string", "x-trm-kind": "directory" },
+        "outputDirectory": { "type": "string", "x-mirafuwa-kind": "directory" },
     });
     json!({
         "id": "gsv.synthesize",
@@ -203,7 +203,7 @@ pub fn manifest() -> Manifest {
         label_schema(&mut capability["inputSchema"]);
     }
     Manifest {
-        product_id: "com.turingmirror.gpt-sovits-fabric".into(),
+        product_id: "com.mirafuwa.gptsovitsfabric".into(),
         name: "GPT-SoVITS Fabric".into(),
         version: env!("CARGO_PKG_VERSION").into(),
         protocol: PROTOCOL,
@@ -457,7 +457,7 @@ impl Application for AudioApp {
         let path = convert_output(&self.root, path, args["format"].as_str().unwrap_or("wav"))?;
         let probe = paths::audio_tool(&self.root, "ffprobe")
             .ok_or_else(|| ApiError::new("audio_tools_missing", "Audio probe is unavailable"))?;
-        let artifact = trm_app_protocol::media::audio_artifact(
+        let artifact = mirafuwa_app_protocol::media::audio_artifact(
             &probe,
             &path,
             "speech",

@@ -105,7 +105,7 @@ async function post<T>(path: string, body: unknown, headers: Record<string, stri
   const res = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-TRM-CSRF": csrf, ...headers },
+    headers: { "Content-Type": "application/json", "X-Mirafuwa-CSRF": csrf, ...headers },
     body: JSON.stringify(body),
   });
   if (res.status === 401) {
@@ -214,8 +214,8 @@ export async function lanUpload(file: Blob, name: string, onProgress?: (done: nu
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/lan/upload");
     xhr.withCredentials = true;
-    xhr.setRequestHeader("X-TRM-CSRF", csrf);
-    xhr.setRequestHeader("X-TRM-Filename", encodeURIComponent(name));
+    xhr.setRequestHeader("X-Mirafuwa-CSRF", csrf);
+    xhr.setRequestHeader("X-Mirafuwa-Filename", encodeURIComponent(name));
     xhr.responseType = "json";
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded, e.total); };
     xhr.onload = () => {

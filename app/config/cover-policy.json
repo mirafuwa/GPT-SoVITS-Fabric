@@ -1,5 +1,5 @@
 {
-  "allowedHosts": ["api.turingmirror.com", "cnb.cool", "asset.cnb.cool"],
+  "allowedHosts": ["api.mirafuwa.com", "cnb.cool", "asset.cnb.cool"],
   "maxBytes": 8388608,
   "connectTimeoutSeconds": 10,
   "requestTimeoutSeconds": 30,

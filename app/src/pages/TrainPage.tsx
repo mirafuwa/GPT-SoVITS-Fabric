@@ -1,10 +1,10 @@
 import { registerTrainingEditor } from "../lib/diagnosticActions";
 import type { TrainJob } from "../lib/trainQueue";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TextInput } from "trm-ui";
+import { TextInput } from "mirafuwa-ui";
 import { PagePad, PageHead, Btn } from "../components/ui";
 import { CatalogTransition } from "../components/CatalogTransition";
-import { Icon, useDir } from "../trm";
+import { Icon, useDir } from "../mirafuwa";
 import { Field, Select, Slider, Toggle } from "../components/controls";
 import { invoke } from "../lib/invoke";
 import { activeJob, latestExperimentJob, trainPercent, useTrainingQueue } from "../lib/trainQueue";

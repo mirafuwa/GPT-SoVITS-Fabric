@@ -7,8 +7,8 @@ import { categoriesOf, groupOf, type Category } from "../lib/extraGroups";
 import { Pager } from "./Pager";
 import { SegmentControl } from "./SegmentControl";
 import { CatalogTransition } from "./CatalogTransition";
-import { ResourceDownloadRow } from "trm-ui";
-import { askConfirm } from "trm-ui/fabric";
+import { ResourceDownloadRow } from "mirafuwa-ui";
+import { askConfirm } from "mirafuwa-ui/fabric";
 import { t } from "../i18n/t";
 import {
   localizedTextValue,

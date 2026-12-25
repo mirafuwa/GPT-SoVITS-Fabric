@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pager, QueueList, Tag, usePaged } from "../trm";
+import { Pager, QueueList, Tag, usePaged } from "../mirafuwa";
 import { Btn } from "./ui";
 import { InlineRowError, useErrorNoticeEffect } from "./ErrorNote";
 import { t } from "../i18n/t";

@@ -1,5 +1,5 @@
 import { t } from "../i18n/t";
-import type { ErrorNoteContent } from "trm-ui";
+import type { ErrorNoteContent } from "mirafuwa-ui";
 
 export type Feature = "training" | "synthesis" | "annotation" | "separation" | "download" | "update" | "provision" | "enginestart" | "importexport" | "store" | "settings" | "other";
 export type Message = { key: string; params: Record<string, string | number | null> };

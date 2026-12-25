@@ -1,6 +1,6 @@
 import { useErrorNoticeEffect } from "./ErrorNote";
 import { useEffect, useRef, useState } from "react";
-import { ConfirmDialog, SegmentControl, useMenu, useNotify, usePageActive, usePaneOn, type MenuItem } from "trm-ui";
+import { ConfirmDialog, SegmentControl, useMenu, useNotify, usePageActive, usePaneOn, type MenuItem } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { draftBaseVersion, PUBLICATION_PAGE_SIZE, publication, publicationError, type CatalogModel, type Draft, type ReviewState, type Submission } from "../lib/communityPublication";
 import { submissionsAccount, useSubmissionsCache } from "../lib/submissionsCache";

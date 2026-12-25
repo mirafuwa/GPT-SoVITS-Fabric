@@ -1,8 +1,8 @@
 [package]
 name = "gpt-sovits-fabric"
-version = "1.1.9"
-description = "RVC Fabric desktop shell (Tauri + React)"
-authors = ["Turing Mirror"]
+version = "1.2.0"
+description = "GPT-SoVITS Fabric desktop shell (Tauri + React)"
+authors = ["Mirafuwa"]
 edition = "2021"
 # Extra [[bin]] (catalog-check) requires an explicit default for tauri build.
 default-run = "gpt-sovits-fabric"
@@ -12,7 +12,8 @@ name = "app_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-trm-app-protocol = { git = "https://github.com/Turing-Mirror/trm-app-protocol.git", rev = "93459a623d64d005b300997229920b504063c33b", features = ["codegen"] }
+# TODO(cutover-git-deps): switch to git = "https://github.com/mirafuwa/mirafuwa-app-protocol.git" once the org rename lands
+mirafuwa-app-protocol = { path = "../../../trm-app-protocol", features = ["codegen"] }
 tauri-build = { version = "2", features = [] }
 
 [[bin]]
@@ -24,8 +25,10 @@ name = "catalog-check"
 path = "src/bin/catalog-check.rs"
 
 [dependencies]
-fabric-diagnostics = { git = "https://github.com/Turing-Mirror/fabric-diagnostics.git", rev = "606d114cac77f1bcd70abe45ed3a5fd64131f497" }
-trm-app-protocol = { git = "https://github.com/Turing-Mirror/trm-app-protocol.git", rev = "93459a623d64d005b300997229920b504063c33b", features = ["lan"] }
+# TODO(cutover-git-deps): switch to git = "https://github.com/mirafuwa/fabric-diagnostics.git" once the org rename lands
+fabric-diagnostics = { path = "../../../fabric-diagnostics" }
+# TODO(cutover-git-deps): switch to git = "https://github.com/mirafuwa/mirafuwa-app-protocol.git" once the org rename lands
+mirafuwa-app-protocol = { path = "../../../trm-app-protocol", features = ["lan"] }
 base64 = "0.23.1"
 minisign-verify = "0.2"
 axum = { version = "0.8.9", features = ["ws"] }

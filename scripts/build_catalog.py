@@ -310,7 +310,7 @@ def build(src: dict, rep: Report, modelscope: dict[str, str] | None = None) -> d
         "product": "GPT-SoVITS Fabric",
         "runtime_release_tag": TAG_RUNTIME,
         "manifest_urls": [
-            "https://www.turingmirror.com/releases/gpt-sovits-fabric/index.json",
+            "https://cdn.mirafuwa.com/releases/gpt-sovits-fabric/index.json",
         ],
         "note": "由 scripts/build_catalog.py 从 catalog/sources.json 编译，勿手改",
     }

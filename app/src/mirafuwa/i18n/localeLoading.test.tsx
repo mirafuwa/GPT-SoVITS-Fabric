@@ -32,3 +32,24 @@ it("waits for the stored language and lets the latest preview win without saving
     act(() => root.unmount());
   }
 });
+
+it("migrates legacy trm.ui.locale localStorage key to mirafuwa.ui.locale on load", async () => {
+  localStorage.removeItem("mirafuwa.ui.locale");
+  localStorage.setItem("trm.ui.locale", "en-US");
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  function Probe() {
+    const { ready, t } = useI18n();
+    return ready ? <p>{t("nav.home")}</p> : null;
+  }
+  try {
+    await act(async () => root.render(<I18nProvider><Probe /></I18nProvider>));
+    await vi.waitFor(() => expect(container.textContent).toBe("Home"));
+    expect(localStorage.getItem("mirafuwa.ui.locale")).toBe("en-US");
+    expect(localStorage.getItem("trm.ui.locale")).toBeNull();
+  } finally {
+    act(() => root.unmount());
+    localStorage.removeItem("mirafuwa.ui.locale");
+    localStorage.removeItem("trm.ui.locale");
+  }
+});

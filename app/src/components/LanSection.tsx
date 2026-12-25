@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "../lib/invoke";
-import { Block, Btn, Group, ListItem, Select, Switch } from "../trm";
+import { Block, Btn, Group, ListItem, Select, Switch } from "../mirafuwa";
 import { t } from "../i18n/t";
 
 /**

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Leave, usePageActive, usePaneOn } from "trm-ui";
+import { Leave, usePageActive, usePaneOn } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { invoke } from "../lib/invoke";
 import { ImageCropDialog } from "./DiagnosticImageCropDialog";

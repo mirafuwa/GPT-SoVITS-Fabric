@@ -131,7 +131,7 @@ fn field<'a>(v: &'a Value, key: &str) -> &'a str {
 ///
 /// 补丁只换 `frontend/`，换不了 exe，所以打完补丁 APP_VERSION 还是旧的。
 /// 光看 APP_VERSION 的话，同一个补丁会被无限次提示「有新版本」—— 装了、
-/// 重启了、再问一次还是有。补丁里带了 `tm_package.json`，版本号跟着界面
+/// 重启了、再问一次还是有。补丁里带了 `mirafuwa_package.json`，版本号跟着界面
 /// 走，读它才知道界面到底到哪一版了。
 fn applied_ui_version() -> String {
     let Some(dir) = ui_assets::external_dir() else {
@@ -152,7 +152,7 @@ fn applied_ui_version() -> String {
 ///
 /// 装了整包就是 exe 的版本；之后又打了界面补丁，就是补丁的版本。反过来，
 /// 整包更新之后 exe 比界面新，这时要以 exe 为准 —— 整包里自带的 frontend
-/// 会把旧补丁覆盖掉，但如果没覆盖干净，也不能让旧的 tm_package.json 把
+/// 会把旧补丁覆盖掉，但如果没覆盖干净，也不能让旧的 mirafuwa_package.json 把
 /// 版本号拉回去。
 pub(crate) fn effective_version() -> String {
     let ui = applied_ui_version();
@@ -315,7 +315,7 @@ pub fn apply_gui_patch(
         return Err(crate::i18n::t("s.f0098a67e2"));
     }
     // Keep the signed receipt with the installed UI. Future downgrade checks
-    // never trust the old, editable tm_package.json version.
+    // never trust the old, editable mirafuwa_package.json version.
     if let Err(error) = std::fs::write(
         payload.join(crate::signed_update::RECEIPT),
         entry.to_string(),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { usePageActive } from "trm-ui";
+import { usePageActive } from "mirafuwa-ui";
 import { fileSrc } from "../lib/host";
 import { AudioPreview } from "../lib/audioPreview";
 export function useAudioPreview(volume = 1) {

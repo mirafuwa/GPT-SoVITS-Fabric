@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BREAKPOINTS } from "../trm";
+import { BREAKPOINTS } from "../mirafuwa";
 import { isLan } from "./host";
 
 /**

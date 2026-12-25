@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useExit } from "../hooks/useExit";
 import { t } from "../i18n/t";
 import { useLanLayout } from "../lib/layout";
-import { BottomSheet, usePageActive } from "../trm";
+import { BottomSheet, usePageActive } from "../mirafuwa";
 import { useLeaving } from "./Presence";
 
 const NOOP = () => {};

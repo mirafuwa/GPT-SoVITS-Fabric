@@ -21,16 +21,16 @@ use crate::config::positive_limit as configured_limit;
 impl Default for ArchiveLimits {
     fn default() -> Self {
         Self {
-            total_bytes: configured_limit("TM_ARCHIVE_MAX_TOTAL_BYTES", 8 * 1024 * 1024 * 1024),
-            entry_bytes: configured_limit("TM_ARCHIVE_MAX_ENTRY_BYTES", 4 * 1024 * 1024 * 1024),
-            entries: configured_limit("TM_ARCHIVE_MAX_ENTRIES", 10_000).min(usize::MAX as u64)
+            total_bytes: configured_limit("MIRAFUWA_ARCHIVE_MAX_TOTAL_BYTES", 8 * 1024 * 1024 * 1024),
+            entry_bytes: configured_limit("MIRAFUWA_ARCHIVE_MAX_ENTRY_BYTES", 4 * 1024 * 1024 * 1024),
+            entries: configured_limit("MIRAFUWA_ARCHIVE_MAX_ENTRIES", 10_000).min(usize::MAX as u64)
                 as usize,
         }
     }
 }
 
 pub(crate) fn metadata_limit() -> u64 {
-    configured_limit("TM_ARCHIVE_MAX_METADATA_BYTES", 4 * 1024 * 1024)
+    configured_limit("MIRAFUWA_ARCHIVE_MAX_METADATA_BYTES", 4 * 1024 * 1024)
 }
 
 pub(crate) fn limit_error() -> String {
@@ -235,10 +235,10 @@ pub fn extract_runtime_tar_with_progress(
     // The shipped NVIDIA Runtime contains over 60,000 files. Its file-count
     // policy is separate from model ZIPs; byte defaults remain the same.
     let limits = ArchiveLimits {
-        entries: configured_limit("TM_RUNTIME_ARCHIVE_MAX_ENTRIES", 100_000).min(usize::MAX as u64)
+        entries: configured_limit("MIRAFUWA_RUNTIME_ARCHIVE_MAX_ENTRIES", 100_000).min(usize::MAX as u64)
             as usize,
-        total_bytes: configured_limit("TM_RUNTIME_ARCHIVE_MAX_TOTAL_BYTES", defaults.total_bytes),
-        entry_bytes: configured_limit("TM_RUNTIME_ARCHIVE_MAX_ENTRY_BYTES", defaults.entry_bytes),
+        total_bytes: configured_limit("MIRAFUWA_RUNTIME_ARCHIVE_MAX_TOTAL_BYTES", defaults.total_bytes),
+        entry_bytes: configured_limit("MIRAFUWA_RUNTIME_ARCHIVE_MAX_ENTRY_BYTES", defaults.entry_bytes),
     };
     extract_runtime_tar(archive, dest_root, on_progress, limits)
 }

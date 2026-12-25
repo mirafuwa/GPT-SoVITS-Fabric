@@ -1,7 +1,7 @@
 import { readDiagnostic } from "../lib/diagnostics";
 import { useErrorNoticeEffect } from "../components/ErrorNote";
 import { createContext, useContext, useEffect, useMemo, useState, memo, type ComponentProps, type ReactNode } from "react";
-import { Filters, SearchBox, Switch, TextInput } from "trm-ui";
+import { Filters, SearchBox, Switch, TextInput } from "mirafuwa-ui";
 import { invoke } from "../lib/invoke";
 import { CatalogTransition } from "../components/CatalogTransition";
 import { Block, Btn, Group, ListItem, PageHead, PagePad, Warn } from "../components/ui";

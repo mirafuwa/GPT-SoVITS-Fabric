@@ -17,7 +17,7 @@ use std::sync::{
 };
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use trm_app_protocol::{ApiError, ApiResult};
+use mirafuwa_app_protocol::{ApiError, ApiResult};
 static BUSY: AtomicBool = AtomicBool::new(false);
 static CANCEL: AtomicBool = AtomicBool::new(false);
 struct Session {
@@ -42,9 +42,11 @@ impl Session {
     }
 }
 static CACHE: OnceLock<tokio::sync::Mutex<Option<Session>>> = OnceLock::new();
-const KEYRING_SERVICE: &str = "TuringMirror.GPTSoVITSFabric.Account";
-const DEFAULT_CLIENT_ID: &str = "tm-gpt-sovits-fabric";
-const LEGACY_CLIENT_ID: &str = "tm-desktop-v1";
+const KEYRING_SERVICE: &str = "Mirafuwa.GPTSoVITSFabric.Account";
+const DEFAULT_CLIENT_ID: &str = "mirafuwa-gpt-sovits-fabric";
+const LEGACY_KEYRING_SERVICE: &str = "TuringMirror.GPTSoVITSFabric.Account";
+const LEGACY_ISSUER: &str = "https://account.turingmirror.com/api/auth";
+const LEGACY_CLIENT_IDS: [&str; 2] = ["tm-gpt-sovits-fabric", "tm-desktop-v1"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 struct Saved {
@@ -155,7 +157,7 @@ fn resolve_client_id(env_override: Option<&str>, allow_override: bool) -> String
 
 fn client_id() -> String {
     let env_override = if cfg!(debug_assertions) {
-        std::env::var("TRM_ACCOUNT_CLIENT_ID").ok()
+        std::env::var("MIRAFUWA_ACCOUNT_CLIENT_ID").ok()
     } else {
         None
     };
@@ -164,6 +166,38 @@ fn client_id() -> String {
 
 fn entry_key(issuer: &str, client_id: &str) -> String {
     format!("{issuer}|{client_id}")
+}
+
+fn legacy_entry_keys() -> Vec<String> {
+    LEGACY_CLIENT_IDS
+        .iter()
+        .map(|cid| entry_key(LEGACY_ISSUER, cid))
+        .collect()
+}
+
+fn cleanup_legacy_entries(mut delete: impl FnMut(&str, &str) -> Result<(), keyring::Error>) -> Result<(), &'static str> {
+    let mut failed = false;
+    for key in legacy_entry_keys() {
+        match delete(LEGACY_KEYRING_SERVICE, &key) {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(_) => failed = true,
+        }
+    }
+    if failed {
+        Err("legacy_account_cleanup_failed")
+    } else {
+        Ok(())
+    }
+}
+
+/// Remove retired Turing Mirror account credentials on startup so users sign in
+/// fresh against Mirafuwa ID (`https://id.mirafuwa.com`). Never fails startup.
+pub(crate) fn cleanup_legacy_credentials() {
+    if let Err(reason) = cleanup_legacy_entries(|service, key| {
+        keyring::Entry::new(service, key).and_then(|entry| entry.delete_credential())
+    }) {
+        crate::logging::shell_log!("Legacy account credential cleanup: {reason}");
+    }
 }
 
 fn parse_saved(raw: &str, fallback_client_id: &str) -> ApiResult<Saved> {
@@ -181,11 +215,6 @@ fn load_from_store(
 ) -> ApiResult<Option<Saved>> {
     if let Some(raw) = store.get(&entry_key(issuer, active_client_id))? {
         return parse_saved(&raw, active_client_id).map(Some);
-    }
-    if active_client_id != LEGACY_CLIENT_ID {
-        if let Some(raw) = store.get(&entry_key(issuer, LEGACY_CLIENT_ID))? {
-            return parse_saved(&raw, LEGACY_CLIENT_ID).map(Some);
-        }
     }
     Ok(None)
 }
@@ -214,11 +243,7 @@ fn save_signed_in_session(
 ) -> ApiResult<()> {
     let mut record = saved.clone();
     record.client_id = Some(active_client_id.to_owned());
-    save_to_store(store, &record, active_client_id)?;
-    if active_client_id != LEGACY_CLIENT_ID {
-        store.delete(&entry_key(&record.issuer, LEGACY_CLIENT_ID))?;
-    }
-    Ok(())
+    save_to_store(store, &record, active_client_id)
 }
 
 fn clear_store_entries(
@@ -228,9 +253,6 @@ fn clear_store_entries(
     active_client_id: &str,
 ) -> ApiResult<()> {
     let mut ids = vec![active_client_id.to_owned()];
-    if active_client_id != LEGACY_CLIENT_ID {
-        ids.push(LEGACY_CLIENT_ID.to_owned());
-    }
     if let Some(saved_id) = saved.and_then(|s| s.client_id.as_deref()) {
         if !saved_id.is_empty() && !ids.iter().any(|existing| existing == saved_id) {
             ids.push(saved_id.to_owned());
@@ -528,18 +550,6 @@ async fn sign_in(app: tauri::AppHandle) -> ApiResult {
         let mut cached = cache().lock().await;
         if CANCEL.load(Ordering::Acquire) {
             return Err(ApiError::canceled());
-        }
-        // Revoke the old shared-client sign-in on the server too, not only locally.
-        if active_client_id != LEGACY_CLIENT_ID {
-            if let Ok(Some(raw)) = KeyringStore.get(&entry_key(&issuer, LEGACY_CLIENT_ID)) {
-                if let Ok(legacy) = parse_saved(&raw, LEGACY_CLIENT_ID) {
-                    if let Err(reason) =
-                        revoke_refresh(&issuer, &legacy.refresh, LEGACY_CLIENT_ID).await
-                    {
-                        crate::logging::shell_log!("Legacy sign-in revocation failed ({reason})");
-                    }
-                }
-            }
         }
         save_signed_in_session(
             &KeyringStore,
@@ -900,7 +910,7 @@ mod revocation_tests {
                                 .collect();
                         assert_eq!(form["token"], "test-refresh+secret");
                         assert_eq!(form["token_type_hint"], "refresh_token");
-                        assert_eq!(form["client_id"], "tm-desktop-v1");
+                        assert_eq!(form["client_id"], "mirafuwa-gpt-sovits-fabric");
                         seen.store(true, Ordering::SeqCst);
                         socket.write_all(format!("HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").as_bytes()).await.unwrap();
                         break;
@@ -909,7 +919,7 @@ mod revocation_tests {
             });
             let saved = Saved {
                 issuer: url.clone(),
-                client_id: Some("tm-desktop-v1".into()),
+                client_id: Some("mirafuwa-gpt-sovits-fabric".into()),
                 refresh: "test-refresh+secret".into(),
                 profile: json!({}),
             };
@@ -1092,20 +1102,23 @@ mod client_id_migration_tests {
 
     #[test]
     fn new_install_uses_product_client_id_and_restricts_override_to_debug() {
-        assert_eq!(resolve_client_id(None, true), "tm-gpt-sovits-fabric");
-        assert_eq!(resolve_client_id(None, false), "tm-gpt-sovits-fabric");
+        assert_eq!(resolve_client_id(None, true), "mirafuwa-gpt-sovits-fabric");
+        assert_eq!(resolve_client_id(None, false), "mirafuwa-gpt-sovits-fabric");
         assert_eq!(
-            resolve_client_id(Some("tm-custom-dev"), true),
-            "tm-custom-dev"
+            resolve_client_id(Some("mirafuwa-custom-dev"), true),
+            "mirafuwa-custom-dev"
         );
         assert_eq!(
-            resolve_client_id(Some("tm-custom-dev"), false),
-            "tm-gpt-sovits-fabric"
+            resolve_client_id(Some("mirafuwa-custom-dev"), false),
+            "mirafuwa-gpt-sovits-fabric"
         );
-        assert_eq!(resolve_client_id(Some("   "), true), "tm-gpt-sovits-fabric");
+        assert_eq!(
+            resolve_client_id(Some("   "), true),
+            "mirafuwa-gpt-sovits-fabric"
+        );
 
         let store = MemoryStore::default();
-        let issuer = "https://account.turingmirror.com/api/auth";
+        let issuer = "https://id.mirafuwa.com/api/auth";
         assert!(load_from_store(&store, issuer, DEFAULT_CLIENT_ID)
             .unwrap()
             .is_none());
@@ -1118,16 +1131,65 @@ mod client_id_migration_tests {
         };
         save_signed_in_session(&store, &saved, DEFAULT_CLIENT_ID).unwrap();
 
-        let new_key = entry_key(issuer, "tm-gpt-sovits-fabric");
+        let new_key = entry_key(issuer, "mirafuwa-gpt-sovits-fabric");
         assert!(store.get_raw(&new_key).is_some());
         let loaded = load_from_store(&store, issuer, DEFAULT_CLIENT_ID)
             .unwrap()
             .unwrap();
-        assert_eq!(loaded.client_id.as_deref(), Some("tm-gpt-sovits-fabric"));
+        assert_eq!(
+            loaded.client_id.as_deref(),
+            Some("mirafuwa-gpt-sovits-fabric")
+        );
+    }
+
+    #[test]
+    fn legacy_credentials_are_deleted_on_startup_and_never_read_as_fallback() {
+        let store = MemoryStore::default();
+        let issuer = "https://id.mirafuwa.com/api/auth";
+        store
+            .set(
+                &entry_key(issuer, "tm-desktop-v1"),
+                &json!({
+                    "issuer": issuer,
+                    "refresh": "old-refresh",
+                    "profile": {"id": "old-user", "name": "Old"}
+                })
+                .to_string(),
+            )
+            .unwrap();
+        assert!(load_from_store(&store, issuer, DEFAULT_CLIENT_ID)
+            .unwrap()
+            .is_none());
+
+        let mut deleted = Vec::new();
+        cleanup_legacy_entries(|service, key| {
+            deleted.push((service.to_owned(), key.to_owned()));
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(
+            deleted,
+            vec![
+                (
+                    "TuringMirror.GPTSoVITSFabric.Account".into(),
+                    "https://account.turingmirror.com/api/auth|tm-gpt-sovits-fabric".into(),
+                ),
+                (
+                    "TuringMirror.GPTSoVITSFabric.Account".into(),
+                    "https://account.turingmirror.com/api/auth|tm-desktop-v1".into(),
+                ),
+            ]
+        );
+
+        assert!(cleanup_legacy_entries(|_, _| Err(keyring::Error::NoEntry)).is_ok());
+        assert_eq!(
+            cleanup_legacy_entries(|_, _| Err(keyring::Error::NoDefaultStore)),
+            Err("legacy_account_cleanup_failed")
+        );
     }
 
     #[tokio::test]
-    async fn legacy_entry_is_migrated_and_refreshed_with_legacy_client_id() {
+    async fn active_session_refreshes_with_mirafuwa_client_id() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let issuer = format!("{base}/api/auth");
@@ -1167,14 +1229,14 @@ mod client_id_migration_tests {
                         "access_token": "new-access-token",
                         "token_type": "Bearer",
                         "expires_in": 3600,
-                        "refresh_token": "legacy-refresh-rotated"
+                        "refresh_token": "mirafuwa-refresh-rotated"
                     })
                     .to_string()
                 } else if request_line.starts_with("GET /api/auth/oauth2/userinfo ") {
                     json!({
-                        "sub": "legacy-user",
-                        "name": "Legacy User",
-                        "email": "legacy@example.invalid",
+                        "sub": "mirafuwa-user",
+                        "name": "Mirafuwa User",
+                        "email": "user@example.invalid",
                         "email_verified": true
                     })
                     .to_string()
@@ -1190,15 +1252,15 @@ mod client_id_migration_tests {
         });
 
         let store = MemoryStore::default();
-        let legacy_key = entry_key(&issuer, LEGACY_CLIENT_ID);
-        // Simulate pre-migration entry without client_id field.
+        let key = entry_key(&issuer, DEFAULT_CLIENT_ID);
         store
             .set(
-                &legacy_key,
+                &key,
                 &json!({
                     "issuer": issuer,
-                    "refresh": "legacy-refresh-initial",
-                    "profile": {"id": "legacy-user", "name": "Old Name"}
+                    "client_id": DEFAULT_CLIENT_ID,
+                    "refresh": "mirafuwa-refresh-initial",
+                    "profile": {"id": "mirafuwa-user", "name": "Old Name"}
                 })
                 .to_string(),
             )
@@ -1212,66 +1274,24 @@ mod client_id_migration_tests {
         server.await.unwrap();
 
         assert_eq!(status["offline"], false);
-        assert_eq!(status["profile"]["id"], "legacy-user");
-        assert_eq!(status["profile"]["name"], "Legacy User");
+        assert_eq!(status["profile"]["id"], "mirafuwa-user");
+        assert_eq!(status["profile"]["name"], "Mirafuwa User");
         assert_eq!(
             observed_client_id.lock().unwrap().as_deref(),
-            Some("tm-desktop-v1")
+            Some("mirafuwa-gpt-sovits-fabric")
         );
         assert_eq!(
             observed_refresh.lock().unwrap().as_deref(),
-            Some("legacy-refresh-initial")
+            Some("mirafuwa-refresh-initial")
         );
 
         let reloaded = load_from_store(&store, &issuer, DEFAULT_CLIENT_ID)
             .unwrap()
             .unwrap();
-        assert_eq!(reloaded.client_id.as_deref(), Some("tm-desktop-v1"));
-        assert_eq!(reloaded.refresh, "legacy-refresh-rotated");
-        assert!(store
-            .get_raw(&entry_key(&issuer, DEFAULT_CLIENT_ID))
-            .is_none());
-    }
-
-    #[test]
-    fn sign_in_after_migration_saves_new_key_and_removes_old_entry() {
-        let store = MemoryStore::default();
-        let issuer = "https://account.turingmirror.com/api/auth";
-        let legacy_key = entry_key(issuer, LEGACY_CLIENT_ID);
-        let new_key = entry_key(issuer, DEFAULT_CLIENT_ID);
-
-        store
-            .set(
-                &legacy_key,
-                &json!({
-                    "issuer": issuer,
-                    "refresh": "legacy-refresh",
-                    "profile": {"id": "legacy-user", "name": "Legacy"}
-                })
-                .to_string(),
-            )
-            .unwrap();
-
-        let migrated = load_from_store(&store, issuer, DEFAULT_CLIENT_ID)
-            .unwrap()
-            .unwrap();
-        assert_eq!(migrated.client_id.as_deref(), Some("tm-desktop-v1"));
-
-        let new_session = Saved {
-            issuer: issuer.into(),
-            client_id: Some(DEFAULT_CLIENT_ID.into()),
-            refresh: "new-product-refresh".into(),
-            profile: json!({"id": "legacy-user", "name": "Updated"}),
-        };
-        save_signed_in_session(&store, &new_session, DEFAULT_CLIENT_ID).unwrap();
-
-        assert!(store.get_raw(&legacy_key).is_none());
-        assert!(store.get_raw(&new_key).is_some());
-
-        let reloaded = load_from_store(&store, issuer, DEFAULT_CLIENT_ID)
-            .unwrap()
-            .unwrap();
-        assert_eq!(reloaded.client_id.as_deref(), Some("tm-gpt-sovits-fabric"));
-        assert_eq!(reloaded.refresh, "new-product-refresh");
+        assert_eq!(
+            reloaded.client_id.as_deref(),
+            Some("mirafuwa-gpt-sovits-fabric")
+        );
+        assert_eq!(reloaded.refresh, "mirafuwa-refresh-rotated");
     }
 }

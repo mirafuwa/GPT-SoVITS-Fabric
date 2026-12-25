@@ -1679,7 +1679,6 @@ dependencies = [
 [[package]]
 name = "fabric-diagnostics"
 version = "0.1.0"
-source = "git+https://github.com/Turing-Mirror/fabric-diagnostics.git?rev=606d114cac77f1bcd70abe45ed3a5fd64131f497#606d114cac77f1bcd70abe45ed3a5fd64131f497"
 dependencies = [
  "serde",
  "serde_json",
@@ -2215,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "gpt-sovits-fabric"
-version = "1.1.9"
+version = "1.2.0"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -2232,6 +2231,7 @@ dependencies = [
  "if-addrs",
  "keyring",
  "minisign-verify",
+ "mirafuwa-app-protocol",
  "openidconnect",
  "percent-encoding",
  "qrcode",
@@ -2254,7 +2254,6 @@ dependencies = [
  "tower",
  "tower-http 0.7.1",
  "trash",
- "trm-app-protocol",
  "url",
  "windows-sys 0.59.0",
  "zip 2.4.2",
@@ -3243,6 +3242,27 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mirafuwa-app-protocol"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "getrandom 0.4.3",
+ "hex",
+ "jsonschema",
+ "quote",
+ "rmcp",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "subtle",
+ "syn 2.0.119",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+ "url",
+ "uuid",
 ]
 
 [[package]]
@@ -6354,28 +6374,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.19",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "trm-app-protocol"
-version = "0.1.0"
-source = "git+https://github.com/Turing-Mirror/trm-app-protocol.git?rev=93459a623d64d005b300997229920b504063c33b#93459a623d64d005b300997229920b504063c33b"
-dependencies = [
- "futures-util",
- "getrandom 0.4.3",
- "hex",
- "jsonschema",
- "quote",
- "rmcp",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "subtle",
- "syn 2.0.119",
- "tokio",
- "tokio-tungstenite 0.30.0",
- "url",
- "uuid",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { invoke } from "../lib/invoke";
-import { Wizard, WizardPill, type WizardStep } from "../trm";
+import { Wizard, WizardPill, type WizardStep } from "../mirafuwa";
 import { Btn } from "./ui";
 import { t } from "../i18n/t";
 import { setConfig } from "../lib/config";
@@ -11,7 +11,7 @@ import type { PageId } from "../lib/nav";
 /**
  * 新手引导：从装好运行环境一步步走到第一次合成，再指向自己训练角色。
  *
- * 外壳是 TRM UI 的 Wizard。每一步的完成与否按真实状态判断（onboarding_status），
+ * 外壳是 Mirafuwa UI 的 Wizard。每一步的完成与否按真实状态判断（onboarding_status），
  * 不靠用户自己勾。需要去别的页面办的事，先把引导收成右下角的小按钮，办完点它回来。
  * 第一次打开时先显示反馈须知，确认过的写进 feedback_notice_done，之后不再出现。
  */

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { I18nScope } from "trm-ui";
+import { I18nScope } from "mirafuwa-ui";
 import { ImageCropDialog } from "./DiagnosticImageCropDialog";
 import { mount, type Mounted } from "../test/dom";
 import { setTLocale, t } from "../i18n/t";

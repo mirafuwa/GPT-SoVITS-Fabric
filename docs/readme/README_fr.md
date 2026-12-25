@@ -8,7 +8,7 @@
 
 GPT-SoVITS Fabric est un logiciel de synthèse vocale pour Windows développé à partir de [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS).<br>La synthèse, la gestion des personnages, l’annotation et l’entraînement s’effectuent dans un même client. Après l’installation, il suffit de suivre les instructions pour commencer à l’utiliser.
 
-**[Télécharger pour Windows](https://www.turingmirror.com/releases/gpt-sovits-fabric/setup.exe)**　　[Site officiel](https://www.turingmirror.com/products/gpt-sovits-fabric/)　　[Versions publiées](https://github.com/Turing-Mirror/GPT-SoVITS-Fabric/releases)
+**[Télécharger pour Windows](https://cdn.mirafuwa.com/d/gpt-sovits-fabric-setup)**　　[Site officiel](https://www.mirafuwa.com/)　　[Versions publiées](https://github.com/mirafuwa/GPT-SoVITS-Fabric/releases)
 
 </div>
 
@@ -32,7 +32,7 @@ Avant l’enregistrement, l’éditeur d’annotations vérifie les fichiers aud
 
 ### Ressources de la communauté
 
-La page de la communauté permet de parcourir et de télécharger des packs de personnages, des ressources du moteur, des modèles de base et des modèles de séparation vocale. Les téléchargements peuvent utiliser plusieurs threads et reprendre après une interruption. Connectez-vous à votre compte TRM pour soumettre vos propres personnages.
+La page de la communauté permet de parcourir et de télécharger des packs de personnages, des ressources du moteur, des modèles de base et des modèles de séparation vocale. Les téléchargements peuvent utiliser plusieurs threads et reprendre après une interruption. Connectez-vous à votre Mirafuwa ID pour soumettre vos propres personnages.
 
 ### API locale et MCP
 
@@ -101,6 +101,6 @@ Le code source est distribué sous [licence MIT](../../app/src-tauri/engine-payl
 
 - [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) fournit les modèles acoustiques principaux et les fondations du projet.
 - [gsv.cpp](https://github.com/KakaruHayate/gsv.cpp) fournit le moteur d’inférence Vulkan.
-- [RVC Fabric](https://github.com/Turing-Mirror/RVC-Fabric) fournit les bases de l’architecture et de l’interface de bureau.
+- [RVC Fabric](https://github.com/mirafuwa/RVC-Fabric) fournit les bases de l’architecture et de l’interface de bureau.
 - [PyMSS](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI) et [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui) fournissent les moteurs et les modèles de séparation vocale.
 - [FFmpeg](https://github.com/FFmpeg/FFmpeg) et [audio-slicer](https://github.com/openvpi/audio-slicer) fournissent les fonctions de traitement et de découpage audio.
