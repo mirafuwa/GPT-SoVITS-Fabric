@@ -14,12 +14,36 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
 pub const LEGACY_TAURI_IDENTIFIER: &str = "com.turingmirror.gptsovitsfabric";
 pub const LEGACY_DASHED_PRODUCT_ID: &str = "com.turingmirror.gpt-sovits-fabric";
 pub const LEGACY_DASHLESS_PRODUCT_ID: &str = "com.turingmirror.gptsovitsfabric";
+
+const RENAME_MAX_ATTEMPTS: usize = 5;
+const RENAME_RETRY_DELAY: Duration = Duration::from_millis(150);
+
+fn is_transient_rename_error(err: &io::Error) -> bool {
+    err.kind() == io::ErrorKind::PermissionDenied
+        || matches!(err.raw_os_error(), Some(5 | 32 | 33))
+}
+
+fn rename_with_retry(src: &Path, dst: &Path) -> io::Result<()> {
+    for attempt in 0..RENAME_MAX_ATTEMPTS {
+        match fs::rename(src, dst) {
+            Ok(()) => return Ok(()),
+            Err(err)
+                if attempt + 1 < RENAME_MAX_ATTEMPTS && is_transient_rename_error(&err) =>
+            {
+                std::thread::sleep(RENAME_RETRY_DELAY);
+            }
+            Err(err) => return Err(err),
+        }
+    }
+    unreachable!("RENAME_MAX_ATTEMPTS is non-zero")
+}
 
 /// Mirrors `mirafuwa_app_protocol::discovery::Installation::new`'s 24-char install ID hash.
 pub fn install_id_for(product_id: &str, channel: &str, executable: &Path) -> String {
@@ -85,7 +109,7 @@ pub fn migrate_in_dir(
         if meta.file_type().is_symlink() || !meta.file_type().is_dir() {
             continue;
         }
-        return match fs::rename(&source, &target) {
+        return match rename_with_retry(&source, &target) {
             Ok(()) => MigrationOutcome::Migrated {
                 from: source,
                 to: target,
@@ -273,5 +297,18 @@ mod tests {
         assert!(base.join(&hybrid_name).join("old.txt").is_file());
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn recognizes_windows_sharing_and_permission_errors_as_retryable() {
+        assert!(is_transient_rename_error(&io::Error::from(
+            io::ErrorKind::PermissionDenied
+        )));
+        assert!(is_transient_rename_error(&io::Error::from_raw_os_error(5)));
+        assert!(is_transient_rename_error(&io::Error::from_raw_os_error(32)));
+        assert!(is_transient_rename_error(&io::Error::from_raw_os_error(33)));
+        assert!(!is_transient_rename_error(&io::Error::from(
+            io::ErrorKind::NotFound
+        )));
     }
 }
