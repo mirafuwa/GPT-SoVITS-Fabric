@@ -8,6 +8,7 @@ import { PagePad, PageHead, Block, Btn } from "../components/ui";
 import { Field, Select } from "../components/controls";
 import { remoteCovers, roleCoverSrc, useCoverCache } from "../lib/cover";
 import { invoke } from "../lib/invoke";
+import { listen } from "../lib/events";
 import { CropCoverDialog } from "../components/CropCoverDialog";
 import { Modal } from "../components/Modal";
 import { Leave } from "../components/Presence";
@@ -58,7 +59,7 @@ export function ModelsPage({
   onOpenCommunityPage,
   active = true,
 }: {
-  onOpenCommunityPage?: () => void;
+  onOpenCommunityPage?: (path?: string) => void;
   active?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
@@ -95,6 +96,24 @@ export function ModelsPage({
     const counter = loadRequest;
     return () => { counter.current++; };
   }, [active, reload]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let disposed = false;
+    let un: (() => void) | undefined;
+    void listen("characters-changed", () => {
+      if (!disposed) reload();
+    })
+      .then((fn) => {
+        if (disposed) fn();
+        else un = fn;
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      un?.();
+    };
+  }, [reload]);
 
   // 页面消息自己消失，免得一条旧结果一直挂着。报错带着处理步骤，留到用户自己关掉或换页。
   useEffect(() => {
@@ -173,6 +192,19 @@ export function ModelsPage({
             return res?.path ? t("library.exportDone", { v0: res.path }) : "";
           }),
       },
+      {
+        id: "publish-community",
+        label: t("community.publishToCommunity"),
+        onSelect: () =>
+          void (async () => {
+            try {
+              await invoke("community_stage_character_publish", { id: r.id });
+              onOpenCommunityPage?.("/w/new?fromHost=1");
+            } catch (e) {
+              setMsg(errorText(e));
+            }
+          })(),
+      },
       { id: "reveal", label: t("library.reveal"), icon: "folder", onSelect: () => void invoke("annot_reveal", { path: r.dir }).catch(() => {}) },
       { id: "g2", gap: true },
       {
@@ -222,7 +254,16 @@ export function ModelsPage({
           }}
         />
       ) : null}</Leave>
-      <ExportCharacterPackages key={exportInstance} open={active && exportOpen} roles={roles} onClose={() => setExportOpen(false)} />
+      <ExportCharacterPackages
+        key={exportInstance}
+        open={active && exportOpen}
+        roles={roles}
+        onClose={() => setExportOpen(false)}
+        onPublishCollection={(path) => {
+          setExportOpen(false);
+          onOpenCommunityPage?.(path);
+        }}
+      />
 
       <Block
         title={t("library.listTitle")}

@@ -96,7 +96,10 @@ function inferCause(detail: string, feature: string): { cause: string; step?: st
 
 export function diagnosticContent(value: unknown, feature: Feature = "other"): ErrorNoteContent {
   const d = unknownDiagnostic(value, feature);
-  const resolve = (m: Message) => t(m.key, m.params);
+  const resolve = (m: Message) =>
+    m.key === "diag.step.copyAndCommunity"
+      ? t("s.diagCopyAndCommunity", m.params)
+      : t(m.key, m.params);
   const title = resolve(d.title);
   const explicitCause = d.cause && d.cause.key !== "diag.cause.unknown" ? resolve(d.cause) : "";
   const inferred = explicitCause ? null : inferCause(d.detail.text, d.scope.feature);

@@ -9,7 +9,6 @@ import { Modal } from "./components/Modal";
 import { Btn } from "./components/ui";
 import { Toggle } from "./components/controls";
 import { followLinks } from "./lib/links";
-import { QrDialog } from "./components/QrDialog";
 import { WebDialogHost } from "./components/WebDialog";
 import { NativeDialogHint } from "./components/NativeDialogHint";
 import { openExternal } from "./lib/external";
@@ -40,7 +39,7 @@ import { getAssetsStatus, registerDownloadModelsOpener } from "./lib/downloadMod
 import { registerHelpOpener } from "./lib/helpNav";
 import { usePageNavigation } from "./hooks/usePageNavigation";
 import { mayCloseApp } from "./lib/windowLeave";
-import { registerNavigator, trainWith } from "./lib/intent";
+import { registerNavigator, synthWithRole, trainWith } from "./lib/intent";
 import { useI18n } from "./i18n";
 import { t } from "./i18n/t";
 import { hasBackend } from "./lib/host";
@@ -170,7 +169,7 @@ export default function App() {
   // 新装 ui_locale_picked===false 时先选语言，再走 Runtime 补全。
   const [showLangGate, setShowLangGate] = useState(false);
   const [langGateChecked, setLangGateChecked] = useState(false);
-  const [guidePending, setGuidePending] = useState<{ showNotice: boolean } | null>(null);
+  const [guidePending, setGuidePending] = useState(false);
 
   const engine = useEngine();
 
@@ -291,8 +290,6 @@ export default function App() {
   // 数的是**跑完**的次数，不是点了几次开始：开跑就报错的不该算数，那种时候
   // 用户正在烦躁，问他要不要关注是最糟的时机。
   const [askFollow, setAskFollow] = useState(false);
-  // 有二维码的社媒（QQ 群）点开的是图片，不是外链。
-  const [qr, setQr] = useState<{ src: string; label: string } | null>(null);
   useEffect(() => {
     if (synthDone === 0) return;
     void (async () => {
@@ -317,7 +314,7 @@ export default function App() {
   const [guide, setGuide] = useState<{ open: boolean; step: GuideStep; pill: boolean }>({ open: false, step: "runtime", pill: false });
   const openGuide = useCallback((step?: GuideStep) => setGuide((g) => ({ open: true, pill: false, step: step ?? g.step })), []);
   const finishGuide = useCallback(() => {
-    setGuidePending(null);
+    setGuidePending(false);
     setGuide((g) => ({ ...g, open: false, pill: false }));
     void invoke("config_set", { patch: { setup_guide_done: true, onboard_dismiss: true } }).catch(() => {});
   }, []);
@@ -341,8 +338,8 @@ export default function App() {
       } else {
         setGuide(g => g.open || g.pill ? g : {
           ...g,
-          open: guidePending.showNotice,
-          pill: !guidePending.showNotice,
+          open: false,
+          pill: true,
         });
       }
     });
@@ -443,7 +440,7 @@ export default function App() {
         if (alive) {
           setShowLangGate(cfg.ui_locale_picked === false);
           const showGuide = cfg.setup_guide_done !== true && cfg.onboard_dismiss !== true && cfg.onboard_convert !== true;
-          setGuidePending(showGuide ? { showNotice: cfg.feedback_notice_done !== true } : null);
+          setGuidePending(showGuide);
         }
       } catch {
         /* 预览 */
@@ -469,13 +466,13 @@ export default function App() {
   // 挂载和切角色时读一次，设置里改完底栏数字不动。
 
 
-  // 「用不了？联系社区」的落点。仓库与社媒那张表只在「其他」页有一份，
-  // 不在设置页和说明页各抄一遍 —— 抄了就得改三处，迟早对不上。
-  // 加一 = 「再滚一次」：同一页反复点也要每次都滚过去。
-  const [communityNonce, setCommunityNonce] = useState(0);
-  const openCommunity = useCallback(() => {
-    setCommunityNonce((n) => n + 1);
-    setPage("more");
+  // 「联系社区」与社区桥接跳转统一落到应用内 Mirafuwa 社区页。
+  const [communityPath, setCommunityPath] = useState<string | null>(null);
+  const [communityPathNonce, setCommunityPathNonce] = useState(0);
+  const openCommunity = useCallback((path?: string) => {
+    setCommunityPath(path ?? null);
+    setCommunityPathNonce((n) => n + 1);
+    setPage("community");
   }, [setPage]);
   useEffect(() => {
     if (!hasBackend()) return;
@@ -488,6 +485,25 @@ export default function App() {
     });
     return () => { void ready.then(unlisten => unlisten()); };
   }, [openCommunity, setPage]);
+  useEffect(() => {
+    if (!hasBackend()) return;
+    let disposed = false;
+    let un: (() => void) | undefined;
+    void listen<{ roleId?: string }>("community-use-work", ({ payload }) => {
+      if (disposed) return;
+      const roleId = payload?.roleId?.trim();
+      if (roleId) synthWithRole(roleId);
+    })
+      .then((fn) => {
+        if (disposed) fn();
+        else un = fn;
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      un?.();
+    };
+  }, []);
   const [helpFocus, setHelpFocus] = useState("");
   const [helpFocusNonce, setHelpFocusNonce] = useState(0);
   const openHelp = useCallback((section?: string) => {
@@ -568,7 +584,13 @@ export default function App() {
     });
     return () => un?.();
   }, [openHelp]);
-  const openCommunityPage = useCallback(() => setPage("community"), [setPage]);
+  const openCommunityPage = useCallback((path?: string) => {
+    if (path) {
+      setCommunityPath(path);
+      setCommunityPathNonce((n) => n + 1);
+    }
+    setPage("community");
+  }, [setPage]);
   const { reload: changelogReload } = changelog;
   const { reload: announcementsReload } = announcements;
   const reloadCommunity = useCallback(() => {
@@ -620,6 +642,14 @@ export default function App() {
     setAnnouncementDetail(null);
   };
 
+  const communityOverlayOpen =
+    showLangGate ||
+    (showProvision && !provisionMinimized) ||
+    guide.open ||
+    closeAsk ||
+    killAsk ||
+    Boolean(announcementDialog);
+
   return (
     // 根容器不铺底色：底色在 html 上，壁纸层夹在中间。这里再铺一层不透明的
     // --bg 会把壁纸盖死 —— 这正是「背景图设了没反应」的另一半原因。
@@ -668,14 +698,14 @@ export default function App() {
             case "community":
               return (
                 <CommunityPage
-                  changelog={changelog.feed}
                   loading={changelog.loading}
-                  announcements={announcements.items}
-                  announcementsLoaded={announcements.loaded}
                   onReload={reloadCommunity}
                   downloadReason={extrasReason}
                   extrasFilter={extrasFilter}
                   scrollToDownloads={scrollToDownloads}
+                  targetPath={communityPath}
+                  targetPathNonce={communityPathNonce}
+                  overlayOpen={communityOverlayOpen}
                 />
               );
             case "models":
@@ -687,7 +717,7 @@ export default function App() {
             case "annot":
               return <AnnotPage />;
             case "train":
-              return <TrainPage />;
+              return <TrainPage onOpenCommunityPage={openCommunityPage} />;
             case "settings":
               return (
                 <SettingsPage
@@ -695,7 +725,7 @@ export default function App() {
                   updateLine={updateLine}
                   updateBusy={updateBusy}
                   onOpenHelp={openHelp}
-                  onOpenCommunity={openCommunity}
+                  onOpenCommunity={() => openCommunity()}
                   selectedTab={settingsTab}
                   onTabChange={setSettingsTab}
                 />
@@ -705,7 +735,7 @@ export default function App() {
                 <HelpPage
                   focus={helpFocus}
                   focusNonce={helpFocusNonce}
-                  onOpenCommunity={openCommunity}
+                  onOpenCommunity={() => openCommunity()}
                   onStartGuide={() => void startGuide()}
                 />
               );
@@ -720,7 +750,6 @@ export default function App() {
                     setProvisionMinimized(false);
                     setShowProvision(true);
                   }}
-                  focusCommunityNonce={communityNonce}
                 />
               );
           }
@@ -867,13 +896,6 @@ export default function App() {
                 <Btn
                   key={l.url}
                   onClick={() => {
-                    // 二维码那条（QQ 群）没有能跳的地址，点开是图片。
-                    // 浮层留着不关：关掉它这条邀请就不会再出现，用户扫完码
-                    // 想再看一眼群名都没地方看了。
-                    if (l.qr) {
-                      setQr({ src: l.qr, label: l.title });
-                      return;
-                    }
                     void openExternal(l.url);
                     closeFollow();
                   }}
@@ -902,10 +924,6 @@ export default function App() {
           className="lan-dial-nav"
         />
       ) : null}
-
-      <Leave>{qr ? (
-        <QrDialog src={qr.src} label={qr.label} onClose={() => setQr(null)} />
-      ) : null}</Leave>
 
       <AnnouncementDialog
         item={announcementDialog}

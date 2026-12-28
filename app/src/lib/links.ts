@@ -102,7 +102,7 @@ export function allLinks(): LinkEntry[] {
   ];
 }
 
-/** 邀请关注时给的去处：社媒与 GitHub。 */
+/** 邀请关注时给的去处：社媒与 GitHub（不含 QQ 群）。 */
 export function followLinks(): LinkEntry[] {
-  return [...socialLinks(), repoLinks()[0]];
+  return [...socialLinks().filter((l) => !l.qr), repoLinks()[0]];
 }

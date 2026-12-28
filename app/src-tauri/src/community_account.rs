@@ -644,13 +644,6 @@ pub(crate) async fn signed_in_token() -> Option<String> {
     access_token().await.ok()
 }
 
-/// Called after the Community rejected the cached token: the next request refreshes it.
-pub(crate) async fn expire_access_token() {
-    if let Some(session) = cache().lock().await.as_mut() {
-        session.expires = std::time::Instant::now();
-    }
-}
-
 async fn refresh_session(issuer: String, cached: &mut Option<Session>) -> ApiResult {
     let active_client_id = client_id();
     refresh_session_with_store(issuer, cached, &KeyringStore, &active_client_id).await
@@ -740,61 +733,6 @@ fn public_status(current: Value) -> Value {
         "displayName": profile["name"].as_str(),
         "email": profile["email"].as_str(),
         "offline": current["offline"].as_bool().unwrap_or(false)
-    })
-}
-
-#[derive(Deserialize, Serialize)]
-pub struct AuthorProfileUpdate {
-    url: String,
-    label: String,
-}
-
-#[tauri::command]
-pub async fn community_account_author_profile(
-    update: Option<AuthorProfileUpdate>,
-) -> Result<serde_json::Value, crate::diagnostics::CommandError> {
-    let result: ApiResult = async {
-        let endpoint = url::Url::parse(&issuer()?)
-            .and_then(|url| url.join("/api/account/author-profile"))
-            .map_err(ApiError::invalid)?;
-        let http = http()?;
-        let token = access_token().await?;
-        let request = match update {
-            Some(link) => http
-                .put(endpoint)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(serde_json::to_string(&link).map_err(ApiError::invalid)?),
-            None => http.get(endpoint),
-        };
-        let unavailable = || ApiError::new("unavailable", crate::i18n::t("s.accountUnavailable"));
-        let response = request
-            .bearer_auth(token)
-            .send()
-            .await
-            .map_err(|_| unavailable())?;
-        match response.status().as_u16() {
-            200 => {
-                let body = response.text().await.map_err(|_| unavailable())?;
-                serde_json::from_str(&body).map_err(|_| unavailable())
-            }
-            400 => Err(ApiError::new(
-                "invalid_author_link",
-                crate::i18n::t("s.accountLinkInvalid"),
-            )),
-            401 => Err(ApiError::new(
-                "unauthorized",
-                crate::i18n::t("s.accountSignInRequired"),
-            )),
-            429 => Err(ApiError::new(
-                "rate_limited",
-                crate::i18n::t("s.accountRetryLater"),
-            )),
-            _ => Err(unavailable()),
-        }
-    }
-    .await;
-    result.map_err(|error| {
-        crate::diagnostics::CommandError::api("community_account_author_profile", error)
     })
 }
 

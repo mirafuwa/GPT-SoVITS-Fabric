@@ -5,7 +5,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { execFileSync } from "node:child_process";
 import { diagnosticContent, DiagnosticFailure, errorWithTitle, readDiagnostic, unknownDiagnostic, withFeature } from "./diagnostics";
 import { invoke, invokeFor } from "./invoke";
-import { publicationError } from "./communityPublication";
 import { ErrorNote, InlineRowError, useErrorNotice } from "../components/ErrorNote";
 import { mount } from "../test/dom";
 import { t, setTLocale } from "../i18n/t";
@@ -22,7 +21,7 @@ it("keeps legacy technical strings out of the main text and omits unknown cause"
   expect(view.cause).toBe("");
   expect([view.title, view.cause, ...view.steps!].join(" ")).not.toMatch(/s1_train|ValueError|退出码|详情见日志/);
   expect(view.copy).toContain(raw);
-  expect(view.copy).toContain(t("diag.step.copyAndCommunity"));
+  expect(view.copy).toContain(t("s.diagCopyAndCommunity"));
 });
 
 it("infers community unavailable cause for HTTP 503 store errors", () => {
@@ -93,12 +92,6 @@ it("preserves specific localized titles and overrides misleading command-prefix 
   expect(specificView.cause).toBe(t("diag.cause.fileLocked"));
   expect(specificView.copy).toContain(t("publication.packReadError"));
   expect(specificView.copy).toContain("file locked");
-
-  const pubView = diagnosticContent(publicationError({ code: "hash_mismatch" }, "submit"), "store");
-  expect(pubView.title).toBe(t("publication.hashMismatch"));
-
-  const coverView = diagnosticContent(publicationError({ code: "invalid_cover" }, "submit"), "store");
-  expect(coverView.title).toBe(t("publication.coverInvalid"));
 
   const parameterized = diagnosticContent(errorWithTitle("C:/clips/sample.wav", "s.annot.playFailed", "annotation", { v0: "sample.wav" }), "annotation");
   expect(parameterized.title).toBe(t("s.annot.playFailed", { v0: "sample.wav" }));

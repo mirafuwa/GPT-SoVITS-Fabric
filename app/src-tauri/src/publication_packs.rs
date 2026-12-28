@@ -217,22 +217,167 @@ fn export(root: &Path, dest: &Path, ids: Vec<String>) -> Result<Value, String> {
     let output = dest.join(format!("character-packs-{}", crate::role_assets::unique()));
     fs::create_dir(&output).map_err(|e| e.to_string())?;
     let mut records = Vec::new();
+    let mut collection_items = Vec::new();
     for id in ids {
         let name = format!("{id}_voice.zip");
         let result = (|| {
-            characters::role_dir(root, &id)?;
+            let role_dir = characters::role_dir(root, &id)?;
             let file = output.join(&name);
-            let result = characters::export_zip(root, &id, &file)
+            let det = characters::export_zip(root, &id, &file)
                 .and_then(|_| details(root, &file, Some(&id)));
-            if result.is_err() {
+            if det.is_err() {
                 let _ = fs::remove_file(&file);
+            } else if let Ok(ref d) = det {
+                if let Ok(cfg) = characters::read_cfg(&role_dir) {
+                    collection_items.push(build_collection_item(root, &id, &role_dir, &name, &cfg, d));
+                }
             }
-            result
+            det
         })();
         records.push(record(name, result));
     }
     let manifest = write_manifest(output.join("pack-checksums.json"), &records)?;
-    Ok(serde_json::json!({ "folder": output, "manifest": manifest, "packs": records }))
+    let collection_manifest = build_collection_manifest(collection_items);
+    let collection_path = output.join("mirafuwa-collection.json");
+    let _ = fs::write(
+        &collection_path,
+        serde_json::to_vec_pretty(&collection_manifest).unwrap_or_default(),
+    );
+    Ok(serde_json::json!({
+        "folder": output,
+        "manifest": manifest,
+        "collectionManifest": collection_manifest,
+        "collectionPath": collection_path,
+        "packs": records
+    }))
+}
+
+fn build_collection_item(
+    root: &Path,
+    role_id: &str,
+    role_dir: &Path,
+    file_name: &str,
+    cfg: &Value,
+    details: &PackDetails,
+) -> Value {
+    let title = cfg
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(role_id)
+        .to_string();
+    let detected_version = crate::community_embed::detect_character_version(root, role_dir, cfg);
+    let mut item = serde_json::Map::new();
+    item.insert("key".into(), Value::String(file_name.to_string()));
+    item.insert("title".into(), Value::String(title.clone()));
+    item.insert("name".into(), Value::String(title));
+    item.insert("kind".into(), Value::String("model".into()));
+    item.insert("path".into(), Value::String(file_name.to_string()));
+    if let Some(names) = crate::community_embed::extract_names_map(cfg) {
+        item.insert("names".into(), Value::Object(names));
+    }
+    let aliases = crate::community_embed::extract_aliases(cfg);
+    if !aliases.is_empty() {
+        item.insert("aliases".into(), serde_json::json!(aliases));
+    }
+    if let Some(series) = cfg.get("series").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) {
+        item.insert("series".into(), Value::String(series.to_string()));
+    }
+    if let Some(sub) = cfg
+        .get("subseries")
+        .or_else(|| cfg.get("group"))
+        .or_else(|| cfg.get("club"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        item.insert("group".into(), Value::String(sub.to_string()));
+        item.insert("subseries".into(), Value::String(sub.to_string()));
+    }
+    if let Some(ver) = cfg
+        .get("mirafuwa_work_version")
+        .or_else(|| cfg.get("version"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        item.insert("version".into(), Value::String(ver.to_string()));
+    }
+    if let Some(desc) = cfg
+        .get("description")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        item.insert("summary".into(), Value::String(desc.chars().take(300).collect()));
+    }
+    let mut tags = vec!["GPT-SoVITS".to_string()];
+    if let Some(ref v) = detected_version {
+        tags.push(v.clone());
+        item.insert(
+            "basedOn".into(),
+            serde_json::json!([{ "title": "GPT-SoVITS", "version": v }]),
+        );
+    } else {
+        item.insert("basedOn".into(), serde_json::json!([{ "title": "GPT-SoVITS" }]));
+    }
+    item.insert(
+        "appliesTo".into(),
+        serde_json::json!([{ "title": "GPT-SoVITS Fabric" }]),
+    );
+    item.insert("tags".into(), serde_json::json!(tags));
+    item.insert("sha256".into(), Value::String(details.sha256.clone()));
+    item.insert("sizeBytes".into(), serde_json::json!(details.size_bytes));
+    Value::Object(item)
+}
+
+fn build_collection_manifest(items: Vec<Value>) -> Value {
+    let mut collection = serde_json::Map::new();
+    collection.insert("kind".into(), Value::String("model".into()));
+    collection.insert(
+        "appliesTo".into(),
+        serde_json::json!([{ "title": "GPT-SoVITS Fabric" }]),
+    );
+    // Lift uniform series to collection defaults when every item shares the same series.
+    let first_series = items
+        .first()
+        .and_then(|it| it.get("series"))
+        .and_then(Value::as_str);
+    if let Some(s) = first_series.filter(|s| {
+        items
+            .iter()
+            .all(|it| it.get("series").and_then(Value::as_str) == Some(*s))
+    }) {
+        collection.insert("series".into(), Value::String(s.to_string()));
+    }
+    serde_json::json!({
+        "schemaVersion": 1,
+        "collection": Value::Object(collection),
+        "items": items,
+    })
+}
+
+#[tauri::command]
+pub(crate) fn publication_save_collection_manifest(
+    window: tauri::WebviewWindow,
+    manifest: Value,
+) -> Result<Option<String>, crate::diagnostics::CommandError> {
+    let result: Result<Option<String>, String> = (|| {
+        let Some(path) = shell_extras::dialog_on(Some(&window))
+            .set_file_name("mirafuwa-collection.json")
+            .add_filter("JSON", &["json"])
+            .save_file()
+        else {
+            return Ok(None);
+        };
+        let data = serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?;
+        fs::write(&path, data).map_err(|e| e.to_string())?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    })();
+    result.map_err(|error| {
+        crate::diagnostics::CommandError::new("publication_save_collection_manifest", error)
+    })
 }
 
 fn write_manifest(path: PathBuf, packs: &[Pack]) -> Result<PathBuf, String> {

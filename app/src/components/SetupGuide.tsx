@@ -3,9 +3,6 @@ import { invoke } from "../lib/invoke";
 import { Wizard, WizardPill, type WizardStep } from "../mirafuwa";
 import { Btn } from "./ui";
 import { t } from "../i18n/t";
-import { setConfig } from "../lib/config";
-import { issueLink, qqGroupLink } from "../lib/links";
-import { openExternal } from "../lib/external";
 import type { PageId } from "../lib/nav";
 
 /**
@@ -13,7 +10,6 @@ import type { PageId } from "../lib/nav";
  *
  * 外壳是 Mirafuwa UI 的 Wizard。每一步的完成与否按真实状态判断（onboarding_status），
  * 不靠用户自己勾。需要去别的页面办的事，先把引导收成右下角的小按钮，办完点它回来。
- * 第一次打开时先显示反馈须知，确认过的写进 feedback_notice_done，之后不再出现。
  */
 
 export type GuideStep = "runtime" | "role" | "synth" | "own";
@@ -34,15 +30,6 @@ type Props = {
 
 export function SetupGuide({ open, step, onStep, onMinimize, onFinish, onNavigate, onOpenProvision }: Props) {
   const [st, setSt] = useState<Status>({});
-  // null = 还没读到配置，先不画，免得步骤闪一下再换成须知
-  const [notice, setNotice] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (!open || notice !== null) return;
-    void invoke<Record<string, unknown>>("config_get")
-      .then((cfg) => setNotice(cfg.feedback_notice_done !== true))
-      .catch(() => setNotice(false));
-  }, [open, notice]);
 
   // 两秒读一次：下载角色、合成都在别处完成，回来时这里要已经知道
   useEffect(() => {
@@ -112,42 +99,15 @@ export function SetupGuide({ open, step, onStep, onMinimize, onFinish, onNavigat
     },
   ];
 
-  const qq = qqGroupLink();
-  const issues = issueLink();
   return (
     <Wizard
-      open={open && notice !== null}
+      open={open}
       title={t("guide.title")}
       steps={steps}
       step={step}
       onStep={(id) => onStep(id as GuideStep)}
-      onMinimize={() => {
-        if (notice === false) onMinimize();
-      }}
+      onMinimize={onMinimize}
       onFinish={onFinish}
-      notice={
-        notice
-          ? {
-              title: t("guide.notice.title"),
-              seconds: 0,
-              body: (
-                <ol className="m-0 pl-5 list-decimal flex flex-col gap-3">
-                  <li>{t("guide.notice.where")}</li>
-                  <li>{t("guide.notice.diag")}</li>
-                  <li>{t("guide.notice.detail")}</li>
-                </ol>
-              ),
-              aside: qq?.qr ? (
-                <img src={qq.qr} alt={qq.title} draggable={false} className="w-[128px] h-auto rounded-[var(--rs)] select-none" />
-              ) : undefined,
-              actions: <Btn onClick={() => void openExternal(issues.url)}>{issues.short}</Btn>,
-              onAck: () => {
-                setNotice(false);
-                void setConfig({ feedback_notice_done: true }).catch(() => {});
-              },
-            }
-          : undefined
-      }
     />
   );
 }

@@ -114,7 +114,11 @@ function gb(bytes?: number | null): string {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
 
-export function TrainPage() {
+export function TrainPage({
+  onOpenCommunityPage,
+}: {
+  onOpenCommunityPage?: (path?: string) => void;
+} = {}) {
   const layout = useLanLayout();
   const [stepSidebarOpen, setStepSidebarOpen] = useState(true);
   const [st, setSt] = useState<Status>({});
@@ -140,6 +144,7 @@ export function TrainPage() {
   const progress = trainPercent(running);
   const [err, setErr] = useState("");
   const [starting, setStarting] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   /** 中栏显示第几步（0–3）。 */
   const [step, setStep] = useState(0);
   const stepDir = useDir(step);
@@ -305,6 +310,20 @@ export function TrainPage() {
   const missing = [...(st.engine_core_missing ?? []), ...versionMissing];
   const baseReady = !!st.engine_core_ready && versionMissing.length === 0;
   const finished = latestExperimentJob(queue.jobs, exp)?.state === "completed";
+  const publishFinished = useCallback(async () => {
+    const target = exp.trim();
+    if (!target || publishing) return;
+    setErr("");
+    setPublishing(true);
+    try {
+      await invoke("community_stage_character_publish", { id: target });
+      onOpenCommunityPage?.("/w/new?fromHost=1");
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setPublishing(false);
+    }
+  }, [exp, publishing, onOpenCommunityPage]);
 
   const steps: { title: string; sub: string; ok: boolean }[] = [
     { title: t("train.stepVersion"), sub: version || t("train.unset"), ok: baseReady },
@@ -538,6 +557,11 @@ export function TrainPage() {
           {blocked || t("train.diskFree", { v0: gb(st.disk_free_bytes) })}
         </span>
         {finished ? <Btn onClick={() => goTo("models")}>{t("train.viewRole")}</Btn> : null}
+        {finished && onOpenCommunityPage ? (
+          <Btn busy={publishing} disabled={publishing} onClick={() => void publishFinished()}>
+            {t("community.publishToCommunity")}
+          </Btn>
+        ) : null}
       </div>
     </div>,
   ];
@@ -615,6 +639,11 @@ export function TrainPage() {
                 </Btn>
               ) : null}
               {finished ? <Btn onClick={() => goTo("models")}>{t("train.viewRole")}</Btn> : null}
+              {finished && onOpenCommunityPage ? (
+                <Btn busy={publishing} disabled={publishing} onClick={() => void publishFinished()}>
+                  {t("community.publishToCommunity")}
+                </Btn>
+              ) : null}
             </div>
             <span className="text-[12.5px] text-[var(--meta)]">
               {blocked || t("train.diskFree", { v0: gb(st.disk_free_bytes) })}

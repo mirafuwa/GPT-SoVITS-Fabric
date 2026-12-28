@@ -10,7 +10,6 @@ use sha2::{Digest, Sha256};
 use mirafuwa_app_protocol::{ApiError, ApiResult};
 
 pub(crate) const PRODUCT_ID: &str = "com.mirafuwa.gptsovitsfabric";
-pub(crate) const FAMILY: &str = "gpt-sovits";
 const DEFAULT_API: &str = "https://api.mirafuwa.com/v1/community";
 const DEFAULT_ACCOUNT: &str = "https://id.mirafuwa.com";
 /// Sent with every Community and Account request, so the service can tell releases apart.

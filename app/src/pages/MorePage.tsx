@@ -24,9 +24,6 @@ import { listText } from "../lib/text";
 import { runtimeRecommendReason, runtimeVariantLabel } from "../lib/runtimeVariant";
 import { useLanLayout } from "../lib/layout";
 
-/** 「申请专业优化」的开关。服务还没开放，先藏起来；后端命令仍然在。 */
-const SHOW_CONSULT = false;
-
 type Props = {
   status?: EngineStatus;
   provision?: ProvisionStatus;
@@ -67,7 +64,6 @@ export function MorePage({
   const [busyMsg, setBusyMsg] = useState("");
   const [diagErr, setDiagErr] = useState("");
   const [cacheErr, setCacheErr] = useState("");
-  const [consultErr, setConsultErr] = useState("");
   const [diagOpen, setDiagOpen] = useState(false);
   // 主显卡。放在「补全运行时」旁边：装完运行时之后才谈得上用哪块卡算，
   // 而这一整块讲的就是「这台机器拿什么在跑」。
@@ -135,30 +131,8 @@ export function MorePage({
     }
   };
 
-  const run = async (label: string, cmd: string, args?: Record<string, unknown>) => {
-    setConsultErr("");
-    setBusyMsg(`${label}…`);
-    try {
-      const r = await invoke<{ path?: string; perf_note?: string }>(cmd, args);
-      const note = r?.perf_note ? `${t("s.clauseSep")}${r.perf_note}` : "";
-      setBusyMsg(
-        t("s.05d0e1e672", {
-          v0: label,
-          v1: r?.path ?? "",
-          v2: note,
-        }),
-      );
-    } catch (e) {
-      setBusyMsg("");
-      setConsultErr(errorWithTitle(e, "s.consultBuildFailed", "other"));
-    }
-  };
-
   /**
-   * 生成诊断包。先弹表单收「你是谁 / 什么问题」，再出包。
-   *
-   * 昵称、QQ、问题描述都可以留空 —— 那就退化成以前的行为，只是多了一个
-   * 勾选框来决定跑不跑性能测试。
+   * 生成诊断包。先弹表单收集问题描述与截图，再出包。
    */
   // 自助排查：跟诊断包里那份是同一套规则、同一份渲染。用户在这两处看到的
   // 应当是同一句话，否则「我这边写的是另一句」会变成新的一轮问答。
@@ -204,8 +178,6 @@ export function MorePage({
         "diagnostics_build",
         {
           report: {
-            nickname: r.nickname,
-            qq: r.qq,
             description: r.description,
             shots: r.shots,
           },
@@ -224,7 +196,6 @@ export function MorePage({
   useErrorNoticeEffect(cacheErr, { key: "more-cache", feature: "other" });
   useErrorNoticeEffect(readDiagnostic(legacyMsg.panel) ? legacyMsg.panel : "", { key: "more-legacy-panel", feature: "enginestart" });
   useErrorNoticeEffect(readDiagnostic(legacyMsg.webui) ? legacyMsg.webui : "", { key: "more-legacy-webui", feature: "enginestart" });
-  useErrorNoticeEffect(consultErr, { key: "more-consult", feature: "other" });
 
   // 页面常驻，每次回来副作用都会重新执行：已处理过的请求不再重复滚动。
   const communityDone = useRef(0);
@@ -232,7 +203,6 @@ export function MorePage({
     setBusyMsg("");
     setDiagErr("");
     setCacheErr("");
-    setConsultErr("");
     setCheckError("");
     setSumMsg("");
     setGpuMsg("");
@@ -503,20 +473,6 @@ export function MorePage({
             desc={readDiagnostic(legacyMsg.webui) ? undefined : legacyMsg.webui}
             right={<Btn onClick={() => void openLegacy("webui")}>{t("s.65fc81e161")}</Btn>}
           />
-          {/* 「申请专业优化」暂时隐藏（服务还没开）。后端 consult_build 保留，
-              开放时把 SHOW_CONSULT 改成 true 就行，不要删代码。 */}
-          {SHOW_CONSULT ? (
-            <>
-              <ListItem
-                title={t("s.dd41f552d6")}
-                titleTip={t("s.db1fdebf6f")}
-                desc={busyMsg.startsWith(t("s.1a2edaedf8")) ? busyMsg : undefined}
-                right={
-                  <Btn onClick={() => void run(t("s.1a2edaedf8"), "consult_build", { note: "" })}>{t("s.1a2edaedf8")}</Btn>
-                }
-              />
-            </>
-          ) : null}
           <ListItem
             title={t("s.e327258774")}
             titleTip={t("s.5258b304cc")}

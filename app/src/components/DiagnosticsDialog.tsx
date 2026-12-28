@@ -2,7 +2,7 @@ import { ErrorNote } from "./ErrorNote";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "../lib/invoke";
 import { errorWithTitle, readDiagnostic } from "../lib/diagnostics";
-import { TextArea, TextInput } from "mirafuwa-ui";
+import { TextArea } from "mirafuwa-ui";
 import { Btn } from "./ui";
 import { Toggle } from "./controls";
 import { t } from "../i18n/t";
@@ -22,8 +22,6 @@ type DiagPreview = {
 };
 
 export type DiagReport = {
-  nickname: string;
-  qq: string;
   description: string;
   withPerf: boolean;
   /** 用户粘进来或选中的截图，出包时写进 shots/。 */
@@ -31,13 +29,9 @@ export type DiagReport = {
 };
 
 /**
- * 生成诊断包前先问一句：你是谁、遇到了什么。
+ * 生成诊断包前先问一句遇到了什么问题。
  *
- * 以前这里是一个 `askConfirm`，只问「要不要顺便跑性能测试」。结果支援收到的
- * 是一个 `diag_20260817_143012.zip`，既不知道该回复谁，也得从三十个日志文件
- * 里反推用户到底想说什么 —— 那件事只有用户自己知道，日志里没有。
- *
- * 三个字段全是可选的：填不填是用户的自由，不填也照样能出包。
+ * 描述与截图都是可选的：填不填是用户的自由，不填也照样能出包。
  */
 export function DiagnosticsDialog({
   open,
@@ -48,8 +42,6 @@ export function DiagnosticsDialog({
   onCancel: () => void;
   onSubmit: (r: DiagReport) => void;
 }) {
-  const [nickname, setNickname] = useState("");
-  const [qq, setQq] = useState("");
   const [description, setDescription] = useState("");
   const [withPerf, setWithPerf] = useState(false);
   const [findings, setFindings] = useState<Finding[] | null>(null);
@@ -59,12 +51,10 @@ export function DiagnosticsDialog({
   const [checkError, setCheckError] = useState("");
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const firstRef = useRef<HTMLInputElement | null>(null);
+  const firstRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setNickname("");
-    setQq("");
     setDescription("");
     setWithPerf(false);
     setShots([]);
@@ -194,35 +184,10 @@ export function DiagnosticsDialog({
 
         <label className="block mb-3">
           <span className="block mb-1.5 text-[12.5px] text-[var(--ink-muted)]">
-            {t("s.diagNickname")}
-          </span>
-          <TextInput
-            ref={firstRef}
-            value={nickname}
-            onChange={setNickname}
-            maxLength={64}
-            placeholder={t("s.diagNicknameHint")}
-          />
-        </label>
-
-        <label className="block mb-3">
-          <span className="block mb-1.5 text-[12.5px] text-[var(--ink-muted)]">
-            {t("s.diagQq")}
-          </span>
-          <TextInput
-            value={qq}
-            onChange={setQq}
-            maxLength={32}
-            inputMode="numeric"
-            placeholder={t("s.diagQqHint")}
-          />
-        </label>
-
-        <label className="block mb-3">
-          <span className="block mb-1.5 text-[12.5px] text-[var(--ink-muted)]">
             {t("s.diagDesc")}
           </span>
           <TextArea
+            ref={firstRef}
             value={description}
             onChange={setDescription}
             maxLength={4000}
@@ -363,8 +328,6 @@ export function DiagnosticsDialog({
             primary
             onClick={() =>
               onSubmit({
-                nickname,
-                qq,
                 description,
                 withPerf,
                 shots: shots.map((sh) => ({ ext: sh.ext, data: sh.data })),

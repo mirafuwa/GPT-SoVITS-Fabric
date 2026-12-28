@@ -2,22 +2,31 @@ import { InlineRowError, useErrorNoticeEffect } from "./ErrorNote";
 import { useState } from "react";
 import { invoke } from "../lib/invoke";
 import { errorWithTitle } from "../lib/diagnostics";
-import { Btn, Group, Modal, SearchBox, Toggle } from "mirafuwa-ui";
+import { Btn, Group, Modal, SearchBox, Toggle, useNotify } from "mirafuwa-ui";
 import { useI18n } from "../i18n";
 import { CatalogTransition } from "./CatalogTransition";
 
 type ExportRole = { id: string; name: string; version?: string };
-type ExportResult = { folder: string; packs: Array<{ roleId?: string; name: string; error?: string }> };
+type ExportResult = {
+  folder: string;
+  collectionPath?: string;
+  collectionManifest?: unknown;
+  packs: Array<{ roleId?: string; name: string; error?: string }>;
+};
 
-export function ExportCharacterPackages({ open, roles, onClose }: {
+export function ExportCharacterPackages({ open, roles, onClose, onPublishCollection }: {
   open: boolean;
   roles: ExportRole[];
   onClose: () => void;
+  onPublishCollection?: (path: string) => void;
 }) {
   const { t } = useI18n();
+  const { tip } = useNotify();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [savingManifest, setSavingManifest] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ExportResult>();
   const [requestedIds, setRequestedIds] = useState<string[]>([]);
@@ -26,13 +35,14 @@ export function ExportCharacterPackages({ open, roles, onClose }: {
   const ids = roles.filter((role) => selected.has(role.id)).map((role) => role.id);
   const allShown = visible.length > 0 && visible.every((role) => selected.has(role.id));
   const failures = result?.packs.filter((row) => row.error) ?? [];
+  const exportedCount = result ? result.packs.length - failures.length : 0;
   const retryIds = result?.packs.flatMap((row, index) => {
     const id = row.roleId ?? requestedIds[index];
     return row.error && id ? [id] : [];
   }) ?? [];
 
   function close() {
-    if (busy) return;
+    if (busy || savingManifest || publishing) return;
     onClose();
   }
 
@@ -63,9 +73,49 @@ export function ExportCharacterPackages({ open, roles, onClose }: {
     }
   }
 
+  async function saveManifest() {
+    if (!result?.collectionManifest) return;
+    setSavingManifest(true);
+    setError("");
+    try {
+      const saved = await invoke<{ path?: string } | null>("publication_save_collection_manifest", {
+        manifest: result.collectionManifest,
+      });
+      if (saved?.path) {
+        tip(t("publication.collectionManifestSaved", { v0: saved.path }));
+      }
+    } catch (err) {
+      setError(errorWithTitle(err, "publication.packReadError", "importexport"));
+    } finally {
+      setSavingManifest(false);
+    }
+  }
+
+  async function publishToCommunity() {
+    if (!result?.collectionManifest) return;
+    setPublishing(true);
+    setError("");
+    try {
+      await invoke("community_stage_publish_draft", {
+        draft: {
+          kind: "collection",
+          manifestJson: result.collectionManifest,
+          tags: ["gpt-sovits", "collection"],
+        },
+      });
+      onClose();
+      onPublishCollection?.("/w/new?fromHost=1");
+    } catch (err) {
+      setError(errorWithTitle(err, "publication.packReadError", "importexport"));
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   useErrorNoticeEffect(error, { key: "export-character-packs", feature: "importexport", active: open });
 
   const title = t("publication.exportPacks");
+  const canPublish = Boolean(result && exportedCount > 0 && result.collectionManifest);
   return (
     <Modal open={open} onClose={close} label={title} width={640}>
       <div className="space-y-4 p-6">
@@ -73,8 +123,13 @@ export function ExportCharacterPackages({ open, roles, onClose }: {
         <CatalogTransition scope={result ? "result" : "selection"} order={["selection", "result"]}>
           {result ? (
             <div className="space-y-3 text-[13px]" role="status">
-              <p className="m-0">{t("publication.exportedCount", { v0: result.packs.length - failures.length, v1: result.packs.length })}</p>
-              {result.packs.length > failures.length && <p className="break-all text-[var(--help)]">{result.folder}</p>}
+              <p className="m-0">{t("publication.exportedCount", { v0: exportedCount, v1: result.packs.length })}</p>
+              {exportedCount > 0 && <p className="break-all text-[var(--help)]">{result.folder}</p>}
+              {result.collectionPath && exportedCount > 0 ? (
+                <p className="m-0 text-[12.5px] text-[var(--help)] break-all">
+                  {t("publication.collectionManifestPath", { v0: result.collectionPath })}
+                </p>
+              ) : null}
               {failures.length > 0 && <Group>
                 <ul className="m-0 max-h-[36vh] list-none space-y-3 overflow-y-auto p-0">
                   {failures.map((row, index) => <li key={row.roleId ?? index}>
@@ -111,10 +166,27 @@ export function ExportCharacterPackages({ open, roles, onClose }: {
           )}
         </CatalogTransition>
         <div className="flex flex-wrap justify-end gap-2">
-          <Btn disabled={busy} onClick={close}>{t(result ? "ui.common.close" : "ui.common.cancel")}</Btn>
-          {result ? retryIds.length > 0 && <Btn primary busy={busy} disabled={busy}
-            onClick={() => void start(retryIds)}>{t("publication.retryExport")}</Btn>
-            : <Btn primary busy={busy} disabled={!ids.length || busy} onClick={() => void start(ids)}>{title}</Btn>}
+          <Btn disabled={busy || savingManifest || publishing} onClick={close}>{t(result ? "ui.common.close" : "ui.common.cancel")}</Btn>
+          {result ? (
+            <>
+              {canPublish ? (
+                <Btn busy={savingManifest} disabled={busy || savingManifest || publishing} onClick={() => void saveManifest()}>
+                  {t("publication.saveCollectionManifest")}
+                </Btn>
+              ) : null}
+              {retryIds.length > 0 ? (
+                <Btn primary={!canPublish} busy={busy} disabled={busy || savingManifest || publishing}
+                  onClick={() => void start(retryIds)}>{t("publication.retryExport")}</Btn>
+              ) : null}
+              {canPublish && onPublishCollection ? (
+                <Btn primary busy={publishing} disabled={busy || savingManifest || publishing} onClick={() => void publishToCommunity()}>
+                  {t("community.publishToCommunity")}
+                </Btn>
+              ) : null}
+            </>
+          ) : (
+            <Btn primary busy={busy} disabled={!ids.length || busy} onClick={() => void start(ids)}>{title}</Btn>
+          )}
         </div>
       </div>
     </Modal>

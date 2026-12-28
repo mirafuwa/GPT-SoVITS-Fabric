@@ -35,6 +35,8 @@ export function diagnosticActions(diagnostic: Diagnostic): { label: string; run:
   };
   return diagnostic.actions.flatMap(action => {
     const run = dispatch(action);
-    return run ? [{ label: t(`diag.action.${action.id}`), run }] : [];
+    if (!run) return [];
+    const label = action.id === "open_community" ? t("s.diagOpenCommunity") : t(`diag.action.${action.id}`);
+    return [{ label, run }];
   });
 }

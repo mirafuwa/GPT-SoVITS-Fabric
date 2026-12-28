@@ -1,0 +1,1114 @@
+//! Route A: Tauri v2 child WebView embedding Mirafuwa-Web with 5-method host bridge & 30s SSO.
+//!
+//! Security model:
+//! - Child webview label `"community"` is governed exclusively by `capabilities/community.json`.
+//! - `capabilities/default.json` is scoped to `"webviews": ["main"]`, so `"community"` cannot
+//!   access arbitrary host commands or plugins — only the 5 `community_bridge_*` commands.
+//! - Desktop OIDC tokens stay strictly inside Rust; SSO handoff exchanges a 30s one-time code
+//!   via `POST {account_base}/api/auth/sso/code`.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use reqwest::Url;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl};
+use tauri_plugin_opener::OpenerExt;
+
+use crate::{characters, paths, root_clone, AppState};
+
+pub const COMMUNITY_WEBVIEW_LABEL: &str = "community";
+const DEFAULT_WEB_URL: &str = "https://www.mirafuwa.com";
+const DEFAULT_SITE_API_URL: &str = "https://api.mirafuwa.com";
+const HUB_SOURCE: &str = "github:mirafuwa/gpt-sovits-fabric";
+const EMBED_HOST: &str = "gsvf";
+
+/// Exact `window.__MIRAFUWA_HOST__` contract matching `Mirafuwa-Web/app/lib/hostBridge.ts`.
+const BRIDGE_INIT_SCRIPT: &str = r#"(function () {
+  if (window.__MIRAFUWA_HOST__) return;
+  function invokeCmd(cmd, args) {
+    var t = window.__TAURI_INTERNALS__;
+    if (!t || typeof t.invoke !== "function") {
+      return Promise.reject(new Error("Tauri IPC unavailable"));
+    }
+    return t.invoke(cmd, args || {});
+  }
+  window.__MIRAFUWA_HOST__ = Object.freeze({
+    getInstalledState: function (workIds) {
+      return invokeCmd("community_bridge_installed_state", {
+        workIds: Array.isArray(workIds) ? workIds : []
+      });
+    },
+    installWork: function (input) {
+      return invokeCmd("community_bridge_install_work", {
+        payload: input || {}
+      });
+    },
+    useWork: function (workId) {
+      return invokeCmd("community_bridge_use_work", {
+        workId: Number(workId)
+      });
+    },
+    openPublishWithDraft: function () {
+      return invokeCmd("community_bridge_take_publish_draft", {});
+    },
+    attachDiagnostics: function () {
+      return invokeCmd("community_bridge_diagnostics", {});
+    }
+  });
+})();"#;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallWorkPayload {
+    pub work_id: i64,
+    #[serde(default)]
+    #[allow(dead_code)]
+    pub kind: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub version: Option<String>,
+    #[serde(default)]
+    pub source_url: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    pub source_path: Option<String>,
+    #[serde(default)]
+    pub download_url: Option<String>,
+    #[serde(default)]
+    pub download_urls: Option<Vec<String>>,
+    #[serde(default)]
+    pub sha256: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledWorkState {
+    pub work_id: i64,
+    pub status: String,
+    pub installed: bool,
+    pub update_available: bool,
+    pub progress: Option<u8>,
+    pub version: Option<String>,
+    pub path: Option<String>,
+    pub error: Option<String>,
+}
+
+struct ActiveInstall {
+    title: String,
+    progress: u8,
+    cancel: Arc<AtomicBool>,
+}
+
+#[derive(Default)]
+struct EmbedRuntime {
+    hub_path: Option<String>,
+    last_target_path: Option<String>,
+    last_auth_signed_in: Option<bool>,
+}
+
+static RUNTIME: OnceLock<Mutex<EmbedRuntime>> = OnceLock::new();
+static STAGED_DRAFT: OnceLock<Mutex<Option<Value>>> = OnceLock::new();
+static ACTIVE_INSTALLS: OnceLock<Mutex<HashMap<i64, ActiveInstall>>> = OnceLock::new();
+
+fn runtime() -> &'static Mutex<EmbedRuntime> {
+    RUNTIME.get_or_init(|| Mutex::new(EmbedRuntime::default()))
+}
+
+fn staged_draft() -> &'static Mutex<Option<Value>> {
+    STAGED_DRAFT.get_or_init(|| Mutex::new(None))
+}
+
+fn active_installs() -> &'static Mutex<HashMap<i64, ActiveInstall>> {
+    ACTIVE_INSTALLS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn is_loopback(url: &Url) -> bool {
+    matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))
+}
+
+pub fn web_base_url() -> Result<Url, String> {
+    if let Ok(raw) = std::env::var("MIRAFUWA_WEB_URL") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let url = Url::parse(trimmed).map_err(|e| format!("Invalid MIRAFUWA_WEB_URL: {e}"))?;
+            let allowed =
+                url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url));
+            if !allowed || url.host_str().is_none() {
+                return Err("MIRAFUWA_WEB_URL must be https or loopback http".into());
+            }
+            return Ok(url);
+        }
+    }
+    Url::parse(DEFAULT_WEB_URL).map_err(|e| e.to_string())
+}
+
+fn site_api_base_url() -> Result<Url, String> {
+    if let Ok(raw) = std::env::var("MIRAFUWA_API_URL") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let url = Url::parse(trimmed).map_err(|e| e.to_string())?;
+            if url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url)) {
+                return Ok(url);
+            }
+        }
+    }
+    Url::parse(DEFAULT_SITE_API_URL).map_err(|e| e.to_string())
+}
+
+fn account_base_url() -> Option<Url> {
+    let raw = crate::community_catalog::account_setting();
+    let url = Url::parse(&raw).ok()?;
+    let allowed = url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url));
+    if allowed && url.host_str().is_some() {
+        Some(url)
+    } else {
+        None
+    }
+}
+
+fn async_http(timeout_secs: u64) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .user_agent(crate::community_catalog::USER_AGENT)
+        .timeout(Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+fn normalize_relative_path(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return "/".into();
+    }
+    if trimmed.starts_with('/') && !trimmed.starts_with("//") {
+        trimmed.to_string()
+    } else {
+        "/".into()
+    }
+}
+
+/// Resolve the GPT-SoVITS Fabric hub work path via `GET {api}/site/works/resolve?source=github:mirafuwa/gpt-sovits-fabric`.
+async fn resolve_hub_path() -> String {
+    if let Some(cached) = runtime()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .hub_path
+        .clone()
+    {
+        return cached;
+    }
+    let resolved = async {
+        let api = site_api_base_url().ok()?;
+        let mut url = api.join("/site/works/resolve").ok()?;
+        url.query_pairs_mut().append_pair("source", HUB_SOURCE);
+        let client = async_http(5).ok()?;
+        let resp = client.get(url).send().await.ok()?;
+        if !resp.status().is_success() {
+            return None;
+        }
+        let text = resp.text().await.ok()?;
+        let body: Value = serde_json::from_str(&text).ok()?;
+        if let Some(path) = body
+            .get("path")
+            .or_else(|| body.pointer("/data/path"))
+            .and_then(Value::as_str)
+            .filter(|p| p.starts_with('/'))
+        {
+            return Some(path.to_string());
+        }
+        if let Some(id) = body
+            .get("workId")
+            .or_else(|| body.get("id"))
+            .or_else(|| body.pointer("/data/id"))
+            .or_else(|| body.pointer("/work/id"))
+            .and_then(Value::as_i64)
+            .filter(|id| *id > 0)
+        {
+            return Some(format!("/w/{id}"));
+        }
+        None
+    }
+    .await
+    .unwrap_or_else(|| "/".into());
+
+    runtime().lock().unwrap_or_else(|e| e.into_inner()).hub_path = Some(resolved.clone());
+    resolved
+}
+
+/// Request a 30s single-use SSO handoff code from Mirafuwa ID using the desktop Bearer token.
+async fn request_sso_code(token: &str) -> Option<String> {
+    let account = account_base_url()?;
+    let endpoint = account.join("/api/auth/sso/code").ok()?;
+    let client = async_http(6).ok()?;
+    let resp = client
+        .post(endpoint)
+        .bearer_auth(token)
+        .send()
+        .await
+        .ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let text = resp.text().await.ok()?;
+    let body: Value = serde_json::from_str(&text).ok()?;
+    body.get("code")
+        .or_else(|| body.pointer("/data/code"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+}
+
+/// Build the target Mirafuwa-Web URL, with optional SSO code handoff or anonymous `?embed=gsvf`.
+pub fn build_embed_url(base: &Url, target_path: &str, sso_code: Option<&str>) -> Result<Url, String> {
+    let clean_target = normalize_relative_path(target_path);
+    if let Some(code) = sso_code.filter(|c| !c.trim().is_empty()) {
+        let mut url = base
+            .join("/auth/sso-handoff")
+            .map_err(|e| e.to_string())?;
+        url.query_pairs_mut()
+            .append_pair("code", code.trim())
+            .append_pair("embed", EMBED_HOST)
+            .append_pair("next", &clean_target);
+        return Ok(url);
+    }
+    let mut url = base.join(&clean_target).map_err(|e| e.to_string())?;
+    let has_embed = url.query_pairs().any(|(k, _)| k == "embed");
+    if !has_embed {
+        url.query_pairs_mut().append_pair("embed", EMBED_HOST);
+    }
+    Ok(url)
+}
+
+async fn resolve_initial_url(target_path: &str, use_sso: bool) -> Result<(Url, bool), String> {
+    let base = web_base_url()?;
+    if use_sso {
+        if let Some(token) = crate::community_account::signed_in_token().await {
+            if let Some(code) = request_sso_code(&token).await {
+                return Ok((build_embed_url(&base, target_path, Some(&code))?, true));
+            }
+            return Ok((build_embed_url(&base, target_path, None)?, true));
+        }
+    }
+    Ok((build_embed_url(&base, target_path, None)?, false))
+}
+
+fn origin_matches(a: &Url, b: &Url) -> bool {
+    a.scheme() == b.scheme()
+        && a.host_str() == b.host_str()
+        && a.port_or_known_default() == b.port_or_known_default()
+}
+
+/// Sync the embedded `"community"` child webview bounds, visibility, and target path.
+#[tauri::command]
+pub async fn community_webview_sync(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    visible: bool,
+    path: Option<String>,
+    force_reload: Option<bool>,
+) -> Result<Value, crate::diagnostics::CommandError> {
+    let result: Result<Value, String> = async {
+        let existing = app.get_webview(COMMUNITY_WEBVIEW_LABEL);
+        if !visible {
+            let created = existing.is_some();
+            if let Some(ref wv) = existing {
+                let _ = wv.hide();
+            }
+            return Ok(json!({ "ok": true, "visible": false, "created": created }));
+        }
+
+        let target_path = match path
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            Some(p) => normalize_relative_path(p),
+            None => {
+                let cached = runtime()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .last_target_path
+                    .clone();
+                match cached {
+                    Some(p) => p,
+                    None => resolve_hub_path().await,
+                }
+            }
+        };
+
+        let w = width.max(1.0);
+        let h = height.max(1.0);
+        let pos = LogicalPosition::new(x.max(0.0), y.max(0.0));
+        let size = LogicalSize::new(w, h);
+
+        if let Some(wv) = existing {
+            let _ = wv.set_position(pos);
+            let _ = wv.set_size(size);
+            let reload = force_reload.unwrap_or(false);
+            let path_changed = {
+                let rt = runtime().lock().unwrap_or_else(|e| e.into_inner());
+                path.is_some() && rt.last_target_path.as_deref() != Some(target_path.as_str())
+            };
+            if reload || path_changed {
+                let (url, signed_in) = resolve_initial_url(&target_path, reload).await?;
+                {
+                    let mut rt = runtime().lock().unwrap_or_else(|e| e.into_inner());
+                    rt.last_target_path = Some(target_path.clone());
+                    if reload {
+                        rt.last_auth_signed_in = Some(signed_in);
+                    }
+                }
+                wv.navigate(url)
+                    .map_err(|e| format!("Failed to navigate community webview: {e}"))?;
+            }
+            wv.show()
+                .map_err(|e| format!("Failed to show community webview: {e}"))?;
+            return Ok(json!({ "ok": true, "visible": true, "created": true, "path": target_path }));
+        }
+
+        let (url, signed_in) = resolve_initial_url(&target_path, true).await?;
+        let web_base = web_base_url()?;
+        let account_base = account_base_url();
+        let opener_app = app.clone();
+
+        let main_window = app
+            .get_window("main")
+            .ok_or_else(|| "Main window not found".to_string())?;
+
+        let builder = tauri::webview::WebviewBuilder::new(
+            COMMUNITY_WEBVIEW_LABEL,
+            WebviewUrl::External(url.clone()),
+        )
+        .initialization_script(BRIDGE_INIT_SCRIPT)
+        .on_navigation(move |nav_url| {
+            let allowed = origin_matches(nav_url, &web_base)
+                || account_base
+                    .as_ref()
+                    .is_some_and(|acc| origin_matches(nav_url, acc));
+            if allowed {
+                true
+            } else {
+                if matches!(nav_url.scheme(), "http" | "https") {
+                    let _ = opener_app.opener().open_url(nav_url.as_str(), None::<&str>);
+                }
+                false
+            }
+        });
+
+        let wv = main_window
+            .add_child(builder, pos, size)
+            .map_err(|e| format!("Failed to create community child webview: {e}"))?;
+        let _ = wv.show();
+
+        {
+            let mut rt = runtime().lock().unwrap_or_else(|e| e.into_inner());
+            rt.last_target_path = Some(target_path.clone());
+            rt.last_auth_signed_in = Some(signed_in);
+        }
+
+        Ok(json!({
+            "ok": true,
+            "visible": true,
+            "created": true,
+            "path": target_path,
+            "url": url.as_str(),
+        }))
+    }
+    .await;
+    result.map_err(|error| crate::diagnostics::CommandError::new("community_webview_sync", error))
+}
+
+/// Emit a `mirafuwa:install-state` CustomEvent into the embedded `"community"` child webview.
+fn push_install_state(app: &AppHandle, state: &InstalledWorkState) {
+    let Ok(payload) = serde_json::to_string(state) else {
+        return;
+    };
+    if let Some(wv) = app.get_webview(COMMUNITY_WEBVIEW_LABEL) {
+        let js = format!(
+            "window.dispatchEvent(new CustomEvent('mirafuwa:install-state', {{ detail: {payload} }}));"
+        );
+        let _ = wv.eval(&js);
+    }
+    let _ = app.emit("community-bridge-install", state);
+}
+
+fn characters_root(root: &Path) -> PathBuf {
+    paths::user_data(root).join("characters")
+}
+
+/// Scan `User_Data/characters/` for a character matching `work_id` via `mirafuwa_work_id` or legacy `asset_id`.
+fn find_installed_character(root: &Path, work_id: i64) -> Option<(String, PathBuf, Value)> {
+    let dir = characters_root(root);
+    let rd = fs::read_dir(&dir).ok()?;
+    let id_str = work_id.to_string();
+    for entry in rd.flatten() {
+        let p = entry.path();
+        if !p.is_dir() {
+            continue;
+        }
+        let Some(role_id) = p.file_name().and_then(|s| s.to_str()).map(String::from) else {
+            continue;
+        };
+        let Ok(cfg) = characters::read_cfg(&p) else {
+            continue;
+        };
+        let by_work_id = cfg
+            .get("mirafuwa_work_id")
+            .or_else(|| cfg.get("mirafuwaWorkId"))
+            .and_then(Value::as_i64)
+            == Some(work_id);
+        let by_legacy_asset = cfg
+            .get("community_asset_id")
+            .or_else(|| cfg.get("asset_id"))
+            .and_then(Value::as_str)
+            .is_some_and(|s| s == id_str);
+        if by_work_id || by_legacy_asset {
+            return Some((role_id, p, cfg));
+        }
+    }
+    None
+}
+
+fn compute_installed_state(root: &Path, work_id: i64) -> InstalledWorkState {
+    if let Some(active) = active_installs()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&work_id)
+    {
+        return InstalledWorkState {
+            work_id,
+            status: "installing".into(),
+            installed: false,
+            update_available: false,
+            progress: Some(active.progress),
+            version: None,
+            path: None,
+            error: None,
+        };
+    }
+    if let Some((_role_id, dir, cfg)) = find_installed_character(root, work_id) {
+        let version = cfg
+            .get("mirafuwa_work_version")
+            .or_else(|| cfg.get("version"))
+            .and_then(Value::as_str)
+            .map(String::from);
+        return InstalledWorkState {
+            work_id,
+            status: "installed".into(),
+            installed: true,
+            update_available: false,
+            progress: None,
+            version,
+            path: Some(dir.to_string_lossy().into_owned()),
+            error: None,
+        };
+    }
+    InstalledWorkState {
+        work_id,
+        status: "not_installed".into(),
+        installed: false,
+        update_available: false,
+        progress: None,
+        version: None,
+        path: None,
+        error: None,
+    }
+}
+
+/// Bridge method 1: batch query installed status for work IDs.
+#[tauri::command]
+pub fn community_bridge_installed_state(
+    state: State<'_, Mutex<AppState>>,
+    work_ids: Vec<i64>,
+) -> Result<Value, String> {
+    let root = root_clone(&state)?;
+    let mut map = serde_json::Map::new();
+    for id in work_ids.into_iter().filter(|id| *id > 0).take(200) {
+        let entry = compute_installed_state(&root, id);
+        map.insert(
+            id.to_string(),
+            serde_json::to_value(entry).unwrap_or(Value::Null),
+        );
+    }
+    Ok(Value::Object(map))
+}
+
+fn validate_download_url(raw: &str) -> Option<String> {
+    let url = Url::parse(raw.trim()).ok()?;
+    let ok = url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url));
+    if !ok || url.host_str().is_none() || !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    Some(url.into())
+}
+
+fn is_cn_host(url: &str) -> bool {
+    let Ok(parsed) = Url::parse(url) else {
+        return false;
+    };
+    let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
+    host.contains("modelscope.cn")
+        || host.contains("cnb.cool")
+        || host.contains("hf-mirror.com")
+        || host.ends_with(".cn")
+}
+
+/// Order candidate download URLs by region: CN locale prefers ModelScope/CNB/hf-mirror first;
+/// global locales prefer HuggingFace/global first with CN mirrors as fallback.
+pub fn order_urls_by_region(urls: Vec<String>, prefer_cn: bool) -> Vec<String> {
+    let mut valid = Vec::new();
+    for raw in urls {
+        if let Some(u) = validate_download_url(&raw) {
+            if !valid.contains(&u) {
+                valid.push(u);
+            }
+        }
+    }
+    let mut primary = Vec::new();
+    let mut fallback = Vec::new();
+    for u in valid {
+        let cn = is_cn_host(&u);
+        if cn == prefer_cn {
+            primary.push(u);
+        } else {
+            fallback.push(u);
+        }
+    }
+    primary.extend(fallback);
+    primary
+}
+
+fn prefer_cn_region(root: &Path) -> bool {
+    let cfg = crate::config::read(root);
+    let loc = cfg
+        .get("ui_locale")
+        .and_then(Value::as_str)
+        .unwrap_or("zh-CN");
+    loc.eq_ignore_ascii_case("zh-CN")
+}
+
+/// Bridge method 2: region-aware download, SHA-256 verify, and install into `User_Data/characters/`.
+#[tauri::command]
+pub async fn community_bridge_install_work(
+    app: AppHandle,
+    state: State<'_, Mutex<AppState>>,
+    payload: InstallWorkPayload,
+) -> Result<Value, String> {
+    if payload.work_id <= 0 {
+        return Ok(json!({ "ok": false, "error": "Invalid workId" }));
+    }
+    let root = root_clone(&state)?;
+
+    let mut raw_urls = Vec::new();
+    if let Some(ref list) = payload.download_urls {
+        raw_urls.extend(list.iter().cloned());
+    }
+    if let Some(ref u) = payload.download_url {
+        raw_urls.push(u.clone());
+    }
+    if let Some(ref u) = payload.source_url {
+        raw_urls.push(u.clone());
+    }
+    let ordered_urls = order_urls_by_region(raw_urls, prefer_cn_region(&root));
+    if ordered_urls.is_empty() {
+        return Ok(json!({ "ok": false, "error": "未找到有效的 HTTPS 下载地址。" }));
+    }
+
+    let cancel = Arc::new(AtomicBool::new(false));
+    let work_id = payload.work_id;
+    let title = payload
+        .title
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+        .unwrap_or_else(|| format!("Work #{work_id}"));
+
+    {
+        let mut active = active_installs().lock().unwrap_or_else(|e| e.into_inner());
+        if active.contains_key(&work_id) {
+            return Ok(json!({ "ok": true }));
+        }
+        active.insert(
+            work_id,
+            ActiveInstall {
+                title: title.clone(),
+                progress: 0,
+                cancel: cancel.clone(),
+            },
+        );
+    }
+
+    push_install_state(
+        &app,
+        &InstalledWorkState {
+            work_id,
+            status: "installing".into(),
+            installed: false,
+            update_available: false,
+            progress: Some(0),
+            version: payload.version.clone(),
+            path: None,
+            error: None,
+        },
+    );
+
+    let app_bg = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let stage_dir = paths::update_cache(&root).join("community_bridge");
+        let _ = fs::create_dir_all(&stage_dir);
+        let zip_path = stage_dir.join(format!("work-{work_id}.zip"));
+
+        let app_cb = app_bg.clone();
+        let ver_cb = payload.version.clone();
+        let last_pct = Arc::new(AtomicU8::new(0));
+        let last_pct_cb = last_pct.clone();
+        let cb: crate::download::ProgressFn = Arc::new(move |done, total, _phase| {
+            let pct = if total > 0 {
+                ((done as f64 / total as f64) * 95.0).clamp(1.0, 95.0) as u8
+            } else {
+                0
+            };
+            if pct > last_pct_cb.load(Ordering::Relaxed) {
+                last_pct_cb.store(pct, Ordering::Relaxed);
+                if let Some(entry) = active_installs()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get_mut(&work_id)
+                {
+                    entry.progress = pct;
+                }
+                push_install_state(
+                    &app_cb,
+                    &InstalledWorkState {
+                        work_id,
+                        status: "installing".into(),
+                        installed: false,
+                        update_available: false,
+                        progress: Some(pct),
+                        version: ver_cb.clone(),
+                        path: None,
+                        error: None,
+                    },
+                );
+            }
+        });
+
+        let expected_sha = payload
+            .sha256
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| s.len() == 64)
+            .unwrap_or("");
+
+        let outcome: Result<String, String> = (|| {
+            crate::download::download_file(
+                &ordered_urls,
+                &zip_path,
+                expected_sha,
+                cancel.clone(),
+                Some(cb),
+            )?;
+            let actual_sha = crate::download::file_sha256(&zip_path)?;
+            let existing_role_id =
+                find_installed_character(&root, work_id).map(|(role_id, _, _)| role_id);
+            let target_role_id = existing_role_id.unwrap_or_else(|| format!("mirafuwa_{work_id}"));
+            let version_meta = payload.version.clone();
+            let source_url_meta = payload.source_url.clone().or(payload.download_url.clone());
+
+            let installed = characters::install_zip_prepared(
+                &root,
+                &zip_path,
+                Some(&target_role_id),
+                |dir, _id, cfg| {
+                    if let Some(obj) = cfg.as_object_mut() {
+                        obj.insert("mirafuwa_work_id".into(), json!(work_id));
+                        obj.insert("mirafuwa_sha256".into(), json!(actual_sha));
+                        if let Some(ref v) = version_meta {
+                            obj.insert("mirafuwa_work_version".into(), json!(v));
+                        }
+                        if let Some(ref src) = source_url_meta {
+                            obj.insert("source_url".into(), json!(src));
+                        }
+                    }
+                    let _ = crate::store::localize_role_cover(&root, dir, cfg);
+                },
+            )?;
+            let dir_str = installed["dir"]
+                .as_str()
+                .map(String::from)
+                .unwrap_or_else(|| {
+                    characters_root(&root)
+                        .join(&target_role_id)
+                        .to_string_lossy()
+                        .into_owned()
+                });
+            Ok(dir_str)
+        })();
+
+        let _ = fs::remove_file(&zip_path);
+        active_installs()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&work_id);
+
+        match outcome {
+            Ok(installed_path) => {
+                let _ = app_bg.emit("characters-changed", json!({ "workId": work_id }));
+                push_install_state(
+                    &app_bg,
+                    &InstalledWorkState {
+                        work_id,
+                        status: "installed".into(),
+                        installed: true,
+                        update_available: false,
+                        progress: Some(100),
+                        version: payload.version,
+                        path: Some(installed_path),
+                        error: None,
+                    },
+                );
+            }
+            Err(err) => {
+                push_install_state(
+                    &app_bg,
+                    &InstalledWorkState {
+                        work_id,
+                        status: "error".into(),
+                        installed: false,
+                        update_available: false,
+                        progress: None,
+                        version: payload.version,
+                        path: None,
+                        error: Some(err),
+                    },
+                );
+            }
+        }
+    });
+
+    Ok(json!({ "ok": true }))
+}
+
+/// Cancel an active community bridge install (called from host UI DownloadOrb).
+#[tauri::command]
+pub fn community_bridge_cancel_install(work_id: i64) -> bool {
+    if let Some(entry) = active_installs()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&work_id)
+    {
+        entry.cancel.store(true, Ordering::SeqCst);
+        true
+    } else {
+        false
+    }
+}
+
+/// List active bridge downloads for host UI DownloadOrb recovery.
+#[tauri::command]
+pub fn community_bridge_active_installs() -> Value {
+    let items: Vec<Value> = active_installs()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .map(|(work_id, item)| {
+            json!({
+                "workId": work_id,
+                "title": item.title,
+                "progress": item.progress,
+            })
+        })
+        .collect();
+    json!(items)
+}
+
+/// Bridge method 3: select the installed character and switch cleanly to SynthPage.
+#[tauri::command]
+pub fn community_bridge_use_work(
+    app: AppHandle,
+    state: State<'_, Mutex<AppState>>,
+    work_id: i64,
+) -> Result<Value, String> {
+    let root = root_clone(&state)?;
+    let Some((role_id, _dir, cfg)) = find_installed_character(&root, work_id) else {
+        return Ok(json!({ "ok": false, "error": "Character is not installed locally." }));
+    };
+    let name = cfg
+        .get("name")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(&role_id)
+        .to_string();
+    let _ = app.emit(
+        "community-use-work",
+        json!({
+            "workId": work_id,
+            "roleId": role_id,
+            "name": name,
+        }),
+    );
+    Ok(json!({ "ok": true }))
+}
+
+/// Bridge method 4: take and clear the publish draft staged by the host UI.
+#[tauri::command]
+pub fn community_bridge_take_publish_draft() -> Value {
+    staged_draft()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+        .unwrap_or(Value::Null)
+}
+
+/// Bridge method 5: return sanitized diagnostics summary markdown for community posts.
+#[tauri::command]
+pub fn community_bridge_diagnostics(state: State<'_, Mutex<AppState>>) -> Result<Value, String> {
+    let root = root_clone(&state)?;
+    let summary = crate::shell_extras::summary_text(&root);
+    let summary_markdown = format!("```text\n{}\n```", summary.trim());
+    Ok(json!({
+        "appId": "gpt-sovits-fabric",
+        "appVersion": env!("CARGO_PKG_VERSION"),
+        "summary": summary,
+        "summaryMarkdown": summary_markdown,
+    }))
+}
+
+/// Host command: stage a raw `HostPublishDraft` before navigating Community to `/w/new?fromHost=1`.
+#[tauri::command]
+pub fn community_stage_publish_draft(draft: Value) -> Value {
+    *staged_draft().lock().unwrap_or_else(|e| e.into_inner()) = Some(draft);
+    json!({ "ok": true })
+}
+
+/// Detect upstream GPT-SoVITS weight version via `tools/weight_inspect.py` (with `config.json` fallback).
+pub fn detect_character_version(root: &Path, dir: &Path, cfg: &Value) -> Option<String> {
+    let sovits = dir.join("models/sovits.pth");
+    let gpt = dir.join("models/gpt.ckpt");
+    if sovits.is_file()
+        && crate::paths::runtime_python(root).is_some()
+        && root.join("tools/weight_inspect.py").is_file()
+    {
+        let counterpart = gpt.is_file().then_some(gpt.as_path());
+        if let Ok(info) =
+            crate::role_assets::inspect_replacement(root, "sovits", &sovits, counterpart, None)
+        {
+            if let Some(ver) = info
+                .get("version")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                return Some(ver.to_string());
+            }
+        }
+    }
+    cfg.get("version")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+}
+
+pub fn extract_names_map(cfg: &Value) -> Option<serde_json::Map<String, Value>> {
+    let raw = cfg
+        .get("nameI18n")
+        .or_else(|| cfg.get("name_i18n"))
+        .or_else(|| cfg.get("names"))
+        .and_then(Value::as_object)?;
+    let mut out = serde_json::Map::new();
+    for (k, v) in raw {
+        if let Some(s) = v.as_str().map(str::trim).filter(|s| !s.is_empty()) {
+            out.insert(k.clone(), Value::String(s.to_string()));
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+pub fn extract_aliases(cfg: &Value) -> Vec<String> {
+    cfg.get("nameAliases")
+        .or_else(|| cfg.get("name_aliases"))
+        .or_else(|| cfg.get("aliases"))
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .take(12)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Build a `HostPublishDraft` for a single local character (runs `weight_inspect` + optional ZIP SHA-256).
+pub fn build_character_publish_draft(root: &Path, id: &str, compute_zip_hash: bool) -> Result<Value, String> {
+    let dir = characters::role_dir(root, id)?;
+    let cfg = characters::read_cfg(&dir)?;
+    let title = cfg
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(id)
+        .to_string();
+    let detected_version = detect_character_version(root, &dir, &cfg);
+    let mut tags = vec!["GPT-SoVITS".to_string()];
+    if let Some(ref v) = detected_version {
+        tags.push(v.clone());
+    }
+    let mut based_on = Vec::new();
+    if let Some(ref v) = detected_version {
+        based_on.push(json!({
+            "title": "GPT-SoVITS",
+            "version": v,
+        }));
+    } else {
+        based_on.push(json!({ "title": "GPT-SoVITS" }));
+    }
+
+    let mut meta = serde_json::Map::new();
+    meta.insert("roleId".into(), json!(id));
+    if let Some(ref v) = detected_version {
+        meta.insert("detectedVersion".into(), json!(v));
+    }
+    if compute_zip_hash {
+        let tmp_zip = paths::update_cache(root).join(format!(
+            "publish-hash-{}-{}.zip",
+            characters::safe_id(id),
+            crate::role_assets::unique()
+        ));
+        if let Some(p) = tmp_zip.parent() {
+            let _ = fs::create_dir_all(p);
+        }
+        if characters::export_zip(root, id, &tmp_zip).is_ok() {
+            if let Ok(sha) = crate::download::file_sha256(&tmp_zip) {
+                meta.insert("sha256".into(), json!(sha));
+            }
+            if let Ok(m) = fs::metadata(&tmp_zip) {
+                meta.insert("sizeBytes".into(), json!(m.len()));
+            }
+        }
+        let _ = fs::remove_file(&tmp_zip);
+    }
+
+    let mut draft = serde_json::Map::new();
+    draft.insert("kind".into(), json!("model"));
+    draft.insert("title".into(), json!(title));
+    draft.insert(
+        "version".into(),
+        json!(cfg
+            .get("mirafuwa_work_version")
+            .and_then(Value::as_str)
+            .unwrap_or("v1")),
+    );
+    draft.insert(
+        "summary".into(),
+        json!(cfg.get("description").and_then(Value::as_str).unwrap_or("")),
+    );
+    draft.insert("tags".into(), json!(tags));
+    draft.insert("basedOn".into(), json!(based_on));
+    draft.insert("appliesTo".into(), json!([{ "title": "GPT-SoVITS Fabric" }]));
+    if let Some(names) = extract_names_map(&cfg) {
+        draft.insert("names".into(), Value::Object(names));
+    }
+    let aliases = extract_aliases(&cfg);
+    if !aliases.is_empty() {
+        draft.insert("aliases".into(), json!(aliases));
+    }
+    draft.insert("meta".into(), Value::Object(meta));
+    Ok(Value::Object(draft))
+}
+
+/// Host command: inspect weights, compute ZIP SHA-256, and stage a single character for community publishing.
+#[tauri::command]
+pub async fn community_stage_character_publish(
+    state: State<'_, Mutex<AppState>>,
+    id: String,
+) -> Result<Value, crate::diagnostics::CommandError> {
+    let result: Result<Value, String> = async {
+        let root = root_clone(&state)?;
+        let draft = tauri::async_runtime::spawn_blocking(move || {
+            build_character_publish_draft(&root, &id, true)
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        *staged_draft().lock().unwrap_or_else(|e| e.into_inner()) = Some(draft.clone());
+        Ok(draft)
+    }
+    .await;
+    result.map_err(|error| {
+        crate::diagnostics::CommandError::new("community_stage_character_publish", error)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builds_gsvf_sso_and_anonymous_embed_urls() {
+        let base = Url::parse("https://www.mirafuwa.com").unwrap();
+        let sso = build_embed_url(&base, "/w/88", Some("code123")).unwrap();
+        assert_eq!(
+            sso.as_str(),
+            "https://www.mirafuwa.com/auth/sso-handoff?code=code123&embed=gsvf&next=%2Fw%2F88"
+        );
+        let anon = build_embed_url(&base, "/w/new?fromHost=1", None).unwrap();
+        assert_eq!(
+            anon.as_str(),
+            "https://www.mirafuwa.com/w/new?fromHost=1&embed=gsvf"
+        );
+    }
+
+    #[test]
+    fn orders_download_urls_by_region() {
+        let urls = vec![
+            "https://huggingface.co/org/repo/resolve/main/a.zip".into(),
+            "https://modelscope.cn/models/org/repo/resolve/master/a.zip".into(),
+        ];
+        let cn = order_urls_by_region(urls.clone(), true);
+        assert!(cn[0].contains("modelscope.cn"));
+        let global = order_urls_by_region(urls, false);
+        assert!(global[0].contains("huggingface.co"));
+    }
+
+    #[test]
+    fn builds_character_draft_with_names_aliases_and_based_on() {
+        let root = crate::testutil::scratch("gsv-char-draft");
+        let _ = fs::remove_dir_all(&root);
+        let role_dir = characters_root(&root).join("arona");
+        fs::create_dir_all(&role_dir).unwrap();
+        fs::write(
+            role_dir.join("config.json"),
+            json!({
+                "name": "阿罗娜",
+                "version": "v2ProPlus",
+                "description": "蔚蓝档案角色语音",
+                "nameI18n": { "zh-CN": "阿罗娜", "en": "Arona", "ja": "アロナ" },
+                "nameAliases": ["Arona", "アロナ"]
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let draft = build_character_publish_draft(&root, "arona", false).unwrap();
+        assert_eq!(draft["title"], "阿罗娜");
+        assert_eq!(draft["basedOn"][0]["title"], "GPT-SoVITS");
+        assert_eq!(draft["basedOn"][0]["version"], "v2ProPlus");
+        assert_eq!(draft["names"]["en"], "Arona");
+        assert_eq!(draft["aliases"][0], "Arona");
+        let _ = fs::remove_dir_all(&root);
+    }
+}

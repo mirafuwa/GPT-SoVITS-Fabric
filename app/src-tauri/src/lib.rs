@@ -9,7 +9,7 @@ pub mod catalog;
 mod characters;
 mod community_account;
 mod community_catalog;
-mod community_publish;
+mod community_embed;
 mod config;
 mod crash;
 mod diagnostics;
@@ -738,27 +738,6 @@ async fn diagnostics_build(
     }
     .await;
     result.map_err(|error| diagnostics::CommandError::new("diagnostics_build", error))
-}
-
-/// Bundle the current voice's config + profiles for paid tuning.
-#[tauri::command]
-async fn consult_build(
-    state: State<'_, Mutex<AppState>>,
-    note: String,
-) -> Result<Value, diagnostics::CommandError> {
-    let result: Result<Value, String> = async {
-        let root = root_clone(&state)?;
-        tauri::async_runtime::spawn_blocking(move || {
-            shell_extras::build_consult_pack(&root, &note).map(|p| {
-                let _ = shell_extras::reveal(&p);
-                json!({"ok": true, "path": p.to_string_lossy()})
-            })
-        })
-        .await
-        .map_err(|e| e.to_string())?
-    }
-    .await;
-    result.map_err(|error| diagnostics::CommandError::new("consult_build", error))
 }
 
 /// More page: how much regenerable cache is sitting on disk.
@@ -2506,7 +2485,6 @@ pub fn run() {
             openai_api_set,
             cache_status,
             cache_clear,
-            consult_build,
             reveal_user_dir,
             telemetry_tick,
             close_finish,
@@ -2526,16 +2504,24 @@ pub fn run() {
             provision_cancel,
             store_catalog,
             community_links,
-            community_account::community_account_author_profile,
             community_account::community_account_status,
             community_account::community_account_sign_in,
             community_account::community_account_sign_out,
-            community_publish::community_publication,
-            community_publish::community_review_hash,
+            community_embed::community_webview_sync,
+            community_embed::community_bridge_installed_state,
+            community_embed::community_bridge_install_work,
+            community_embed::community_bridge_use_work,
+            community_embed::community_bridge_take_publish_draft,
+            community_embed::community_bridge_diagnostics,
+            community_embed::community_bridge_cancel_install,
+            community_embed::community_bridge_active_installs,
+            community_embed::community_stage_publish_draft,
+            community_embed::community_stage_character_publish,
             publication_packs::publication_pick_cover_path,
             publication_packs::publication_read_packs,
             publication_packs::publication_read_manifest,
             publication_packs::publication_export_packs,
+            publication_packs::publication_save_collection_manifest,
             store_install,
             store_cancel,
             store_staged,
