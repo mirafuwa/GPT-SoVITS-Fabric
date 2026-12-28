@@ -48,11 +48,11 @@ The application includes a background service and `gpt-sovits-fabric-mcp.exe`. L
 
 | Platform | Account |
 | --- | --- |
-| Bilibili | [Turing Mirror](https://space.bilibili.com/3546871148579062) |
-| Douyin | [Turing Mirror](https://v.douyin.com/6NxXcrKK9cc) |
-| Xiaohongshu | [Turing Mirror](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
-| YouTube | [Turing Mirror](https://www.youtube.com/@TuringMirror) |
-| QQ group | Turing Mirror community, group number 1077458748 |
+| Bilibili | [Mirafuwa](https://space.bilibili.com/3546871148579062) |
+| Douyin | [Mirafuwa](https://v.douyin.com/6NxXcrKK9cc) |
+| Xiaohongshu | [Mirafuwa](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
+| YouTube | [Mirafuwa](https://www.youtube.com/@Mirafuwa) |
+| QQ group | Mirafuwa community, group number 1077458748 |
 
 <details>
 <summary>QQ group QR code</summary>

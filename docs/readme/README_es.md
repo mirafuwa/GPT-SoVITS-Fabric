@@ -48,11 +48,11 @@ La aplicación incluye un servicio en segundo plano y `gpt-sovits-fabric-mcp.exe
 
 | Plataforma | Cuenta |
 | --- | --- |
-| Bilibili | [Turing Mirror](https://space.bilibili.com/3546871148579062) |
-| Douyin | [Turing Mirror](https://v.douyin.com/6NxXcrKK9cc) |
-| Xiaohongshu | [Turing Mirror](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
-| YouTube | [Turing Mirror](https://www.youtube.com/@TuringMirror) |
-| Grupo de QQ | Comunidad de Turing Mirror, número de grupo 1077458748 |
+| Bilibili | [Mirafuwa](https://space.bilibili.com/3546871148579062) |
+| Douyin | [Mirafuwa](https://v.douyin.com/6NxXcrKK9cc) |
+| Xiaohongshu | [Mirafuwa](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
+| YouTube | [Mirafuwa](https://www.youtube.com/@Mirafuwa) |
+| Grupo de QQ | Comunidad de Mirafuwa, número de grupo 1077458748 |
 
 <details>
 <summary>Código QR del grupo de QQ</summary>

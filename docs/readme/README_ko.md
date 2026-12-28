@@ -48,11 +48,11 @@ GPT-SoVITS Fabric은 [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS)를 기
 
 | 플랫폼 | 계정 |
 | --- | --- |
-| 빌리빌리 | [图灵镜](https://space.bilibili.com/3546871148579062) |
-| 더우인 | [图灵镜](https://v.douyin.com/6NxXcrKK9cc) |
-| 샤오홍슈 | [图灵镜](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
-| YouTube | [图灵镜](https://www.youtube.com/@TuringMirror) |
-| QQ 그룹 | 图灵镜 커뮤니티, 그룹 번호 1077458748 |
+| 빌리빌리 | [Mirafuwa](https://space.bilibili.com/3546871148579062) |
+| 더우인 | [Mirafuwa](https://v.douyin.com/6NxXcrKK9cc) |
+| 샤오홍슈 | [Mirafuwa](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
+| YouTube | [Mirafuwa](https://www.youtube.com/@Mirafuwa) |
+| QQ 그룹 | Mirafuwa 커뮤니티, 그룹 번호 1077458748 |
 
 <details>
 <summary>QQ 그룹 QR 코드</summary>

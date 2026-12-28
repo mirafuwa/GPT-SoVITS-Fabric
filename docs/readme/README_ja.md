@@ -48,11 +48,11 @@ GPT-SoVITS Fabric は、[GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) を
 
 | プラットフォーム | アカウント |
 | --- | --- |
-| ビリビリ | [图灵镜](https://space.bilibili.com/3546871148579062) |
-| ドウイン | [图灵镜](https://v.douyin.com/6NxXcrKK9cc) |
-| 小紅書 | [图灵镜](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
-| YouTube | [图灵镜](https://www.youtube.com/@TuringMirror) |
-| QQ グループ | 图灵镜コミュニティ、グループ番号 1077458748 |
+| ビリビリ | [Mirafuwa](https://space.bilibili.com/3546871148579062) |
+| ドウイン | [Mirafuwa](https://v.douyin.com/6NxXcrKK9cc) |
+| 小紅書 | [Mirafuwa](https://www.xiaohongshu.com/user/profile/65f56bf1000000000b00e094) |
+| YouTube | [Mirafuwa](https://www.youtube.com/@Mirafuwa) |
+| QQ グループ | Mirafuwa コミュニティ、グループ番号 1077458748 |
 
 <details>
 <summary>QQ グループの QR コード</summary>

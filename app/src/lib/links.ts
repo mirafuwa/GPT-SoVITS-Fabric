@@ -96,8 +96,8 @@ export function allLinks(): LinkEntry[] {
     {
       title: "YouTube",
       short: "YouTube",
-      desc: "@TuringMirror",
-      url: "https://www.youtube.com/@TuringMirror",
+      desc: "@Mirafuwa",
+      url: "https://www.youtube.com/@Mirafuwa",
     },
   ];
 }
