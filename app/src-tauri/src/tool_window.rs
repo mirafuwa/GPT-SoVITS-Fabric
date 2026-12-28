@@ -22,7 +22,7 @@ use crate::logging;
 ///
 /// 「已经开着就拉到前面」那道闸只挡得住**建完之后**的第二次点击。建一扇窗要
 /// 一秒上下，而 `tools_open` 是 async command，每次点击各跑各的 tokio 线程：
-/// 连点几下时，几个调用会先后穿过 `get_webview_window` 的检查（那时窗口都还
+/// 连点几下时，几个调用会先后穿过 `get_window` 的检查（那时窗口都还
 /// 没建出来），然后拿同一个 label 各建一扇。26.8.20 的用户日志里就是四行
 /// 「工具窗口（train）已建好」压在同一毫秒上，紧接着一条
 /// `Cannot read properties of undefined (reading 'handlerId')` —— 被顶掉的那
@@ -129,7 +129,7 @@ fn url_for(kind: &str) -> String {
 /// 那儿有完整的高度和滚动，也是主窗口唯一的入口。工具窗口只负责把人带过去。
 pub fn focus_main_downloads(app: &AppHandle, reason: &str, filter: &str) -> Result<(), String> {
     let main = app
-        .get_webview_window("main")
+        .get_window("main")
         .ok_or_else(|| crate::i18n::t("s.toolMainWindowGone"))?;
     let _ = main.unminimize();
     let _ = main.show();
@@ -145,7 +145,7 @@ pub fn focus_main_downloads(app: &AppHandle, reason: &str, filter: &str) -> Resu
 /// 工具窗口点「查看说明」：把主窗口叫到前面并跳到说明页对应段。
 pub fn focus_main_help(app: &AppHandle, section: &str) -> Result<(), String> {
     let main = app
-        .get_webview_window("main")
+        .get_window("main")
         .ok_or_else(|| crate::i18n::t("s.toolMainWindowGone"))?;
     let _ = main.unminimize();
     let _ = main.show();
@@ -157,7 +157,7 @@ pub fn focus_main_help(app: &AppHandle, section: &str) -> Result<(), String> {
 
 pub fn focus_main_train(app: &AppHandle, path: &str) -> Result<(), String> {
     let main = app
-        .get_webview_window("main")
+        .get_window("main")
         .ok_or_else(|| crate::i18n::t("s.toolMainWindowGone"))?;
     let _ = main.unminimize();
     let _ = main.show();
@@ -172,7 +172,7 @@ pub fn open(app: &AppHandle, kind: &str) -> Result<(), String> {
 
     // 已经开着就拉到前面。unminimize 要在 show 之前 —— 一个最小化的窗口
     // 光 show 是不会回到屏幕上的，用户看到的就是「点了没反应」。
-    if let Some(win) = app.get_webview_window(&label) {
+    if let Some(win) = app.get_window(&label) {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
@@ -214,16 +214,17 @@ pub fn open(app: &AppHandle, kind: &str) -> Result<(), String> {
 
     // `.center()` 居的是**主显示器**的中。用户把主窗口拖到副屏上用的时候，
     // 工具窗口会开到另一块屏上去 —— 点了按钮，什么都没看见。
-    if let Some(main) = app.get_webview_window("main") {
-        crate::window_watch::place_next_to(&win, &main);
+    let tool_win = win.as_ref().window();
+    if let Some(main) = app.get_window("main") {
+        crate::window_watch::place_next_to(&tool_win, &main);
     }
 
-    crate::window_watch::round_corners(&win);
+    crate::window_watch::round_corners(&tool_win);
     // 和主窗口一样：改完大小要重新裁圆角（Win10 兜底那条路）。
     // 这个回调跑在 UI 线程上，里面只能做「标记 + 返回」这类立刻结束的事——
     // 任何会等别的线程/进程的调用都会把整个软件卡死，参见 window_watch 里
     // 那段关于 force_repaint 的注释。
-    let w = win.clone();
+    let w = tool_win;
     win.on_window_event(move |event| {
         if matches!(
             event,

@@ -1,6 +1,6 @@
 [package]
 name = "gpt-sovits-fabric"
-version = "1.2.0"
+version = "1.2.1"
 description = "GPT-SoVITS Fabric desktop shell (Tauri + React)"
 authors = ["Mirafuwa"]
 edition = "2021"

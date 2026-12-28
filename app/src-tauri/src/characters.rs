@@ -323,7 +323,7 @@ pub(crate) fn install_zip_prepared(
 }
 
 /// 选包对话框。原生对话框要主线程，所以留在调用方那一侧。
-pub fn pick_pack(win: Option<&tauri::WebviewWindow>) -> Vec<PathBuf> {
+pub fn pick_pack(win: Option<&tauri::Window>) -> Vec<PathBuf> {
     crate::shell_extras::dialog_on(win)
         .add_filter(crate::i18n::t("s.rolePackFilter"), &["zip"])
         .set_title(crate::i18n::t("s.rolePackPickTitle"))
@@ -828,7 +828,7 @@ fn same_weight(
 }
 
 /// 选封面图片。
-pub fn pick_cover(win: Option<&tauri::WebviewWindow>) -> Option<PathBuf> {
+pub fn pick_cover(win: Option<&tauri::Window>) -> Option<PathBuf> {
     crate::shell_extras::dialog_on(win)
         .add_filter(crate::i18n::t("s.roleCoverFilter"), COVER_EXTS)
         .set_title(crate::i18n::t("s.roleCoverPickTitle"))
@@ -836,7 +836,7 @@ pub fn pick_cover(win: Option<&tauri::WebviewWindow>) -> Option<PathBuf> {
 }
 
 /// 选导出位置，默认文件名 `<id>_voice.zip`。
-pub fn pick_export(win: Option<&tauri::WebviewWindow>, id: &str) -> Option<PathBuf> {
+pub fn pick_export(win: Option<&tauri::Window>, id: &str) -> Option<PathBuf> {
     crate::shell_extras::dialog_on(win)
         .add_filter(crate::i18n::t("s.rolePackFilter"), &["zip"])
         .set_title(crate::i18n::t("s.roleExportTitle"))

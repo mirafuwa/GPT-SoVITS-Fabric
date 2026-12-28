@@ -417,7 +417,7 @@ async fn cover_resolve_many(
 /// referenced by path and decoded by the webview on its own time — a huge
 /// image merely loads slowly, it cannot break anything.
 #[tauri::command]
-fn pick_wallpaper(window: tauri::WebviewWindow) -> Option<String> {
+fn pick_wallpaper(window: tauri::Window) -> Option<String> {
     let picked = crate::shell_extras::dialog_on(Some(&window))
         .add_filter(
             crate::i18n::t("s.be8da62ea1"),
@@ -450,7 +450,7 @@ fn diagnostic_navigate(app: AppHandle, target: String) -> Result<(), diagnostics
             return Err("unsupported diagnostic destination".into());
         }
         let main = app
-            .get_webview_window("main")
+            .get_window("main")
             .ok_or("main window unavailable")?;
         main.unminimize().map_err(|e| e.to_string())?;
         main.show().map_err(|e| e.to_string())?;
@@ -1023,7 +1023,7 @@ fn separate_status(state: State<'_, Mutex<AppState>>) -> Result<Value, diagnosti
 /// 「标题栏变灰 + 点父窗口时对话框闪动」把这件事讲明白。
 #[tauri::command]
 fn separate_pick(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     dir: bool,
     input_folder: Option<bool>,
 ) -> Option<String> {
@@ -1129,7 +1129,7 @@ fn tools_open_train(app: AppHandle, path: String) -> Result<(), diagnostics::Com
 
 #[tauri::command]
 async fn synth_characters(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<Value, diagnostics::CommandError> {
     let result: Result<Value, String> = async {
@@ -1265,18 +1265,18 @@ fn synth_reveal_file(path: String) -> Result<(), diagnostics::CommandError> {
 // 各自独立，写那条自己做备份和原子替换（见 annot.rs）。
 
 #[tauri::command]
-fn annot_pick(window: tauri::WebviewWindow) -> Option<String> {
+fn annot_pick(window: tauri::Window) -> Option<String> {
     annot::pick(Some(&window))
 }
 
 #[tauri::command]
-fn annot_pick_source(window: tauri::WebviewWindow) -> Option<String> {
+fn annot_pick_source(window: tauri::Window) -> Option<String> {
     annot::pick_audio_dir(Some(&window))
 }
 
 #[tauri::command]
 async fn annot_generate(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
     source: String,
     speaker: Option<String>,
@@ -1307,7 +1307,7 @@ fn annot_generate_cancel() {
 
 #[tauri::command]
 async fn annot_load(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     path: String,
 ) -> Result<Value, diagnostics::CommandError> {
     let result: Result<Value, String> = async {
@@ -1324,7 +1324,7 @@ async fn annot_load(
 /// 选一个音频目录，在里面按文件名找回标注里缺失的音频。取消选择时返回 None。
 #[tauri::command]
 async fn annot_relocate(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     path: String,
     rows: Vec<annot::Row>,
 ) -> Result<Option<Value>, diagnostics::CommandError> {
@@ -1363,7 +1363,7 @@ async fn annot_save(
 /// 一个带完整数据集的角色包可能上 GB，在 IPC 线程上做会把窗口冻住。
 #[tauri::command]
 async fn role_import_pack(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
     path: Option<String>,
 ) -> Result<Value, diagnostics::CommandError> {
@@ -1432,7 +1432,7 @@ async fn model_version_apply(
 
 #[tauri::command]
 async fn role_weight_replace(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     app: tauri::AppHandle,
     state: State<'_, Mutex<AppState>>,
     id: String,
@@ -1468,7 +1468,7 @@ async fn role_weight_replace(
 
 /// 「导入模型」对话框里的选文件：gpt、sovits 或 reference（参考音频或 .list）。取消返回 null。
 #[tauri::command]
-fn role_import_pick(window: tauri::WebviewWindow, kind: String) -> Option<String> {
+fn role_import_pick(window: tauri::Window, kind: String) -> Option<String> {
     let dialog = crate::shell_extras::dialog_on(Some(&window));
     let dialog = match kind.as_str() {
         "gpt" => dialog
@@ -1525,7 +1525,7 @@ async fn role_import_weights(
 
 #[tauri::command]
 async fn role_list_associate(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     app: tauri::AppHandle,
     state: State<'_, Mutex<AppState>>,
     id: String,
@@ -1602,7 +1602,7 @@ fn role_delete(
 /// 换封面。不给路径时弹选图对话框；取消返回 null。
 #[tauri::command]
 async fn role_set_cover(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
     id: String,
     path: Option<String>,
@@ -1635,7 +1635,7 @@ async fn role_cover_data_url(src: String) -> Result<String, diagnostics::Command
 
 #[tauri::command]
 async fn role_cover_pick(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
 ) -> Result<Option<String>, diagnostics::CommandError> {
     let result: Result<Option<String>, String> = async {
         let Some(path) = characters::pick_cover(Some(&window)) else {
@@ -1678,7 +1678,7 @@ fn role_cover_reset(
 /// 导出角色包。弹保存对话框；取消返回 null。打包可能要几秒，放到后台线程。
 #[tauri::command]
 async fn role_export(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
     id: String,
 ) -> Result<Value, diagnostics::CommandError> {
@@ -1770,7 +1770,7 @@ fn train_status(state: State<'_, Mutex<AppState>>) -> Result<Value, diagnostics:
 
 /// 选择标注文件。原生对话框要主线程。
 #[tauri::command]
-fn train_pick_dataset(window: tauri::WebviewWindow) -> Option<String> {
+fn train_pick_dataset(window: tauri::Window) -> Option<String> {
     let picked = crate::shell_extras::dialog_on(Some(&window))
         .set_title(crate::i18n::t("s.annot.pickTitle"))
         .add_filter(crate::i18n::t("s.annot.pickFilter"), &["list"])
@@ -1787,7 +1787,7 @@ fn train_pick_dataset(window: tauri::WebviewWindow) -> Option<String> {
 
 /// 选择训练权重的中转目录。原生对话框要主线程。
 #[tauri::command]
-fn train_pick_output_dir(window: tauri::WebviewWindow) -> Option<String> {
+fn train_pick_output_dir(window: tauri::Window) -> Option<String> {
     let picked = crate::shell_extras::dialog_on(Some(&window))
         .set_title(crate::i18n::t("s.trainOutPick"))
         .pick_folder()
@@ -2181,13 +2181,14 @@ fn create_main_window(app: &mut tauri::App) -> Result<(), tauri::Error> {
     // `.center()` 只认主显示器。多显示器的人主屏未必是他正在看的那
     // 块，窗口连同任务栏按钮一起去了另一块屏，这头看起来就跟没启动
     // 一样。摆到光标所在的屏上。
+    let main_win = main_window.as_ref().window();
     if !headless {
-        window_watch::place_on_active_monitor(&main_window);
+        window_watch::place_on_active_monitor(&main_win);
     }
     // 无边框窗口默认是直角的，Win11 上跟系统其他窗口格格不入。
-    window_watch::round_corners(&main_window);
+    window_watch::round_corners(&main_win);
     if !headless {
-        window_watch::report_and_rescue(&main_window, &crate::i18n::t("s.ad667e5e16"));
+        window_watch::report_and_rescue(&main_win, &crate::i18n::t("s.ad667e5e16"));
     }
     Ok(())
 }
@@ -2273,7 +2274,7 @@ fn watch_blank_window(h: AppHandle) {
             );
             let _ = h.emit("app://ui-stalled", ());
         }
-        if let Some(w) = h.get_webview_window("main") {
+        if let Some(w) = h.get_window("main") {
             // 只记录，不动窗口 —— 除非界面根本没挂起来。
             //
             // 这条 12 秒后的体检本来是给白屏用的：窗口在、但用户
@@ -2414,7 +2415,7 @@ pub fn run() {
                 return;
             }
             logging::shell_log!("检测到重复启动（argv={argv:?} cwd={cwd}），聚焦现有窗口");
-            if app.get_webview_window("main").is_none() {
+            if app.get_window("main").is_none() {
                 return;
             }
             // rescue 的注释写着「只在有理由相信窗口不见了不是用户的意思时调用」。
@@ -2606,4 +2607,75 @@ pub fn run() {
                 }
             }
         });
+}
+
+#[cfg(test)]
+mod multiwebview_audit_tests {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    fn collect_rs(dir: &Path, out: &mut Vec<PathBuf>) {
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    collect_rs(&path, out);
+                } else if path.extension().and_then(|s| s.to_str()) == Some("rs") {
+                    out.push(path);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn no_tauri_command_or_main_lookup_requires_single_webview_window() {
+        let src_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut files = Vec::new();
+        collect_rs(&src_dir, &mut files);
+        assert!(!files.is_empty());
+
+        let mut violations = Vec::new();
+        for file in files {
+            let text = fs::read_to_string(&file).expect("read rust source");
+            let rel = file.strip_prefix(&src_dir).unwrap_or(&file).display().to_string();
+            if rel == "lib.rs" {
+                // Skip this test module's own literal patterns below the cfg(test) marker.
+                let body = text.split("mod multiwebview_audit_tests").next().unwrap_or(&text);
+                check_source(&rel, body, &mut violations);
+            } else {
+                check_source(&rel, &text, &mut violations);
+            }
+        }
+        assert!(
+            violations.is_empty(),
+            "Multi-webview safety violations found:\n{}",
+            violations.join("\n")
+        );
+    }
+
+    fn check_source(rel: &str, text: &str, violations: &mut Vec<String>) {
+        let lines: Vec<&str> = text.lines().collect();
+        for (idx, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+            if trimmed.starts_with("//") {
+                continue;
+            }
+            if trimmed.contains("get_webview_window(\"main\")") {
+                violations.push(format!("{rel}:{}: forbidden get_webview_window(\"main\")", idx + 1));
+            }
+            if trimmed.contains(".webview_windows(") {
+                violations.push(format!("{rel}:{}: forbidden .webview_windows()", idx + 1));
+            }
+            if trimmed.starts_with("#[tauri::command") {
+                let sig: String = lines[idx..lines.len().min(idx + 12)].join(" ");
+                let header = sig.split('{').next().unwrap_or(&sig);
+                if header.contains("WebviewWindow") {
+                    violations.push(format!(
+                        "{rel}:{}: #[tauri::command] must accept tauri::Window, not WebviewWindow",
+                        idx + 1
+                    ));
+                }
+            }
+        }
+    }
 }

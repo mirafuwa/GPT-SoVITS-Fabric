@@ -102,13 +102,13 @@ fn record(name: String, result: Result<PackDetails, String>) -> Pack {
 }
 
 #[tauri::command]
-pub(crate) fn publication_pick_cover_path(window: tauri::WebviewWindow) -> Option<String> {
+pub(crate) fn publication_pick_cover_path(window: tauri::Window) -> Option<String> {
     characters::pick_cover(Some(&window)).map(|path| path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
 pub(crate) async fn publication_read_packs(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
 ) -> Result<Value, crate::diagnostics::CommandError> {
     let result: Result<Value, String> = async {
@@ -137,7 +137,7 @@ pub(crate) async fn publication_read_packs(
 
 #[tauri::command]
 pub(crate) async fn publication_read_manifest(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
 ) -> Result<Value, crate::diagnostics::CommandError> {
     let result: Result<Value, String> = async {
         let Some(path) = shell_extras::dialog_on(Some(&window))
@@ -193,7 +193,7 @@ pub(crate) async fn publication_read_manifest(
 
 #[tauri::command]
 pub(crate) async fn publication_export_packs(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     state: State<'_, Mutex<AppState>>,
     ids: Vec<String>,
 ) -> Result<Value, crate::diagnostics::CommandError> {
@@ -360,7 +360,7 @@ fn build_collection_manifest(items: Vec<Value>) -> Value {
 
 #[tauri::command]
 pub(crate) fn publication_save_collection_manifest(
-    window: tauri::WebviewWindow,
+    window: tauri::Window,
     manifest: Value,
 ) -> Result<Option<String>, crate::diagnostics::CommandError> {
     let result: Result<Option<String>, String> = (|| {

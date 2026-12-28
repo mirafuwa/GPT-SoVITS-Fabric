@@ -333,7 +333,7 @@ pub(crate) fn read_rows(path: &Path) -> Result<Vec<Row>, String> {
 }
 
 /// 选择音频目录，并允许界面播放其中的音频。原生对话框要主线程。
-pub fn pick_audio_dir(win: Option<&tauri::WebviewWindow>) -> Option<String> {
+pub fn pick_audio_dir(win: Option<&tauri::Window>) -> Option<String> {
     let picked = crate::shell_extras::dialog_on(win)
         .set_title(crate::i18n::t("s.annot.audioDirTitle"))
         .pick_folder()
@@ -349,7 +349,7 @@ pub fn generate(
     source: &Path,
     speaker: Option<&str>,
     lang: Option<&str>,
-    window: &tauri::WebviewWindow,
+    window: &tauri::Window,
 ) -> Result<Value, String> {
     generate_for_app(
         root,
@@ -586,7 +586,7 @@ pub fn save(path: &str, rows: &[Row]) -> Result<Value, String> {
 }
 
 /// 选一份 .list。顺手把它所在的目录放进 asset 白名单 —— 界面要播那些音频。
-pub fn pick(win: Option<&tauri::WebviewWindow>) -> Option<String> {
+pub fn pick(win: Option<&tauri::Window>) -> Option<String> {
     let picked = crate::shell_extras::dialog_on(win)
         .set_title(crate::i18n::t("s.annot.pickTitle"))
         .add_filter(crate::i18n::t("s.annot.pickFilter"), &["list", "txt"])
