@@ -22,6 +22,17 @@ let root: Root;
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   Object.assign(window, { __TAURI_INTERNALS__: {} });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    x: 0,
+    y: 64,
+    left: 0,
+    top: 64,
+    right: 1000,
+    bottom: 664,
+    width: 1000,
+    height: 600,
+    toJSON: () => ({}),
+  });
   localStorage.setItem("mirafuwa.ui.locale", "en-US");
   await ensurePack("en-US");
   invoke.mockReset().mockImplementation(async (command: string) => {
@@ -39,6 +50,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.restoreAllMocks();
   localStorage.removeItem("mirafuwa.ui.locale");
   Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
 });
@@ -70,6 +82,11 @@ it("switches between Community embedded webview and Download models and handles 
     "community_webview_sync",
     expect.objectContaining({ visible: true }),
   );
+
+  const backBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Back"]');
+  expect(backBtn).not.toBeNull();
+  await act(async () => backBtn!.click());
+  expect(invoke).toHaveBeenCalledWith("community_webview_back");
 
   await act(async () => button("Sign in").click());
   expect(invoke).toHaveBeenCalledWith("community_account_sign_in");

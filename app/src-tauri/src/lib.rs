@@ -2509,6 +2509,7 @@ pub fn run() {
             community_account::community_account_sign_in,
             community_account::community_account_sign_out,
             community_embed::community_webview_sync,
+            community_embed::community_webview_back,
             community_embed::community_bridge_installed_state,
             community_embed::community_bridge_install_work,
             community_embed::community_bridge_use_work,
