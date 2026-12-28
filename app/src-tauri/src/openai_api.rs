@@ -1166,12 +1166,16 @@ mod tests {
         assert!(!loopback_host(&headers));
     }
 
+    fn loopback_client() -> reqwest::Client {
+        reqwest::Client::builder().no_proxy().build().unwrap()
+    }
+
     #[tokio::test]
     async fn http_requests_work_without_or_with_arbitrary_authorization() {
         let fixture = Fixture::new();
         fixture.runtime();
         let server = Server::bind(0, fixture.api(fake_audio)).await.unwrap();
-        let client = reqwest::Client::new();
+        let client = loopback_client();
         let base = format!("http://{}", server.address);
         for path in ["/v1/models", "/v1/audio/voices"] {
             let response = client.get(format!("{base}{path}")).send().await.unwrap();
@@ -1221,7 +1225,7 @@ mod tests {
         )
         .await
         .unwrap();
-        let client = reqwest::Client::new();
+        let client = loopback_client();
         let base = format!("http://{}", server.address);
         let response = client
             .get(format!("{base}/v1/models"))
@@ -1693,7 +1697,7 @@ mod tests {
         let api = fixture.api(fake_audio);
         let server = Server::bind(0, api.clone()).await.unwrap();
         assert_eq!(server.address.ip(), Ipv4Addr::LOCALHOST);
-        let response = reqwest::Client::new()
+        let response = loopback_client()
             .get(format!("http://{}/v1/models", server.address))
             .send()
             .await
@@ -1717,7 +1721,7 @@ mod tests {
     async fn http_voices_preflight_errors_and_body_limit() {
         let fixture = Fixture::new();
         let server = Server::bind(0, fixture.api(fake_audio)).await.unwrap();
-        let client = reqwest::Client::new();
+        let client = loopback_client();
         let url = format!("http://{}", server.address);
         let response = client
             .get(format!("{url}/v1/audio/voices"))
