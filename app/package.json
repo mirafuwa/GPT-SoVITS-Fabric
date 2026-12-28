@@ -19,7 +19,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
-    "mirafuwa-ui": "file:../../TRM-UI",
+    "mirafuwa-ui": "github:mirafuwa/Mirafuwa-UI#8e22d8deac6729fcca3579e1549d226ab613eb6a",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -32,7 +32,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "happy-dom": "^20.14.6",
-    "mirafuwa-app-protocol": "file:../../trm-app-protocol",
+    "mirafuwa-app-protocol": "github:mirafuwa/mirafuwa-app-protocol#5b0e0390e07d5fa86950e650d4574f9728737582",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.65.0",
