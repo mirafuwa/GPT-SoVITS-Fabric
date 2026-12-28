@@ -95,7 +95,7 @@ cd app && npm run dev                         # Vista previa de la interfaz solo
 
 ## Licencia y autorización para el uso de voces
 
-El código fuente se distribuye bajo la [licencia MIT](../../app/src-tauri/engine-payload/LICENSE). Los pesos de los modelos, los paquetes de personajes y los recursos de terceros están sujetos a sus respectivas licencias. Antes de utilizar la voz de otra persona para el entrenamiento o la síntesis, obtenga su autorización.
+El código fuente se distribuye bajo la [licencia MIT](../../LICENSE). Los pesos de los modelos, los paquetes de personajes y los recursos de terceros están sujetos a sus respectivas licencias. Antes de utilizar la voz de otra persona para el entrenamiento o la síntesis, obtenga su autorización.
 
 ## Agradecimientos
 

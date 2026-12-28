@@ -95,7 +95,7 @@ cd app && npm run dev                         # Preview the interface in a brows
 
 ## License and permission to use voices
 
-The source code is licensed under the [MIT License](../../app/src-tauri/engine-payload/LICENSE). Model weights, character packages, and third-party resources are subject to their respective licenses. Obtain permission from the person whose voice you intend to use before training or synthesizing with it.
+The source code is licensed under the [MIT License](../../LICENSE). Model weights, character packages, and third-party resources are subject to their respective licenses. Obtain permission from the person whose voice you intend to use before training or synthesizing with it.
 
 ## Acknowledgments
 
