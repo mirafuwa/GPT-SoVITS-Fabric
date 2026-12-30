@@ -627,7 +627,7 @@
     "diagLead": "Todos los campos son opcionales.",
     "diagDesc": "Descripción del problema",
     "diagDescHint": "Describa qué hizo, qué esperaba y qué ocurrió realmente.",
-    "diagPrivacy": "El paquete contiene registros, ajustes e información del equipo. No contiene audio, modelos de voz ni contraseñas. Los nombres de usuario de Windows en las rutas se eliminan.",
+    "diagPrivacy": "Incluye registros, ajustes e información del equipo. Excluye audio, modelos y credenciales; las rutas de usuario, nombres de host y claves se redactan automáticamente.",
     "trainOutPick": "Elegir la carpeta de archivos de entrenamiento",
     "trainOutRelative": "El directorio de destino debe ser una ruta completa (por ejemplo D:\\GSVRoles). Ruta actual: «{a0}».",
     "trainOutUnwritable": "No se puede crear la carpeta {a0}: {a1}. Elige una ubicación con permiso de escritura antes de empezar.",
@@ -883,8 +883,8 @@
     "helpSearch": "Buscar en la ayuda",
     "communityEmbedUnavailable": "No se puede cargar la comunidad de Mirafuwa ahora mismo",
     "communityOpenBrowser": "Abrir en el navegador",
-    "diagCopyAndCommunity": "Si sigue fallando, copia el error completo y publícalo en la Comunidad integrada.",
-    "diagOpenCommunity": "Abrir Comunidad"
+    "diagCopyAndCommunity": "Si el problema continúa, haz clic en Generar y pedir ayuda para abrir una consulta en la comunidad con el diagnóstico redactado, o copia el error completo.",
+    "diagOpenCommunity": "Generar y pedir ayuda"
   },
   "extras": {
     "engineTitle": "Recursos del motor",
@@ -1253,7 +1253,10 @@
     "faqH3": "Acorte el texto o cierre otros programas de GPU",
     "faqH4": "Exporte un paquete zip en Modelos",
     "guideStart": "Iniciar la guía",
-    "faqNoHit": "Ninguna pregunta coincide con la búsqueda."
+    "faqNoHit": "Ninguna pregunta coincide con la búsqueda.",
+    "faqQ5": "¿Cómo pedir ayuda si ocurre un error?",
+    "faqH5": "Adjunta el diagnóstico redactado y publica en la comunidad",
+    "faqA5": "Haz clic en Generar y pedir ayuda desde el aviso de error o en Más -> Paquete de diagnóstico. La aplicación recopila y redacta automáticamente los datos del sistema y los registros recientes, y abre el editor de preguntas de Mirafuwa Community.\nPuedes pegar capturas directamente en el editor y revisar todo antes de publicar."
   },
   "more": {},
   "library": {

@@ -627,7 +627,7 @@
     "diagLead": "Tous les champs sont facultatifs.",
     "diagDesc": "Description du problème",
     "diagDescHint": "Décrivez ce que vous avez fait, le résultat attendu et le résultat réel.",
-    "diagPrivacy": "Le paquet contient les journaux, les réglages et les informations sur l’appareil. Il ne contient ni audio, ni modèles de voix, ni mots de passe. Les noms d’utilisateur Windows des chemins sont masqués.",
+    "diagPrivacy": "Inclut les journaux, réglages et informations système. Exclut l'audio, les modèles et identifiants ; chemins utilisateur, noms d'hôte et jetons sont masqués automatiquement.",
     "trainOutPick": "Choisir le dossier des fichiers d’entraînement",
     "trainOutRelative": "Le dossier de destination doit être un chemin complet (par exemple D:\\GSVRoles). Chemin actuel : « {a0} ».",
     "trainOutUnwritable": "Impossible de créer le dossier {a0} : {a1}. Choisissez un emplacement inscriptible avant de lancer.",
@@ -883,8 +883,8 @@
     "helpSearch": "Rechercher dans l'aide",
     "communityEmbedUnavailable": "Impossible de charger la communauté Mirafuwa pour le moment",
     "communityOpenBrowser": "Ouvrir dans le navigateur",
-    "diagCopyAndCommunity": "Si le problème persiste, copiez l'erreur complète et publiez-la dans la Communauté intégrée.",
-    "diagOpenCommunity": "Ouvrir la Communauté"
+    "diagCopyAndCommunity": "Si le problème persiste, cliquez sur Générer et demander de l'aide pour ouvrir un sujet avec le diagnostic masqué, ou copiez l'erreur complète dans la communauté.",
+    "diagOpenCommunity": "Générer et demander de l'aide"
   },
   "extras": {
     "engineTitle": "Ressources moteur",
@@ -1253,7 +1253,10 @@
     "faqH3": "Raccourcissez le texte ou fermez les autres programmes GPU",
     "faqH4": "Exportez un pack zip dans Modèles",
     "guideStart": "Lancer le guide",
-    "faqNoHit": "Aucune question ne correspond à la recherche."
+    "faqNoHit": "Aucune question ne correspond à la recherche.",
+    "faqQ5": "Comment demander de l'aide en cas d'erreur ?",
+    "faqH5": "Joignez un diagnostic masqué dans la communauté intégrée",
+    "faqA5": "Cliquez sur Générer et demander de l'aide dans une boîte d'erreur ou dans Autres -> Pack de diagnostic. L'application collecte et masque automatiquement les informations système et les journaux récents, puis ouvre la page de question de Mirafuwa Community.\nVous pouvez coller des captures directement dans l'éditeur et tout relire avant de publier."
   },
   "more": {},
   "library": {

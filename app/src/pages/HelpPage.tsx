@@ -99,6 +99,7 @@ const SECTIONS: {
       { id: "faq2", q: "help.faqQ2", h: "help.faqH2", a: "help.faqA2" },
       { id: "faq3", q: "help.faqQ3", h: "help.faqH3", a: "help.faqA3" },
       { id: "faq4", q: "help.faqQ4", h: "help.faqH4", a: "help.faqA4" },
+      { id: "faq5", q: "help.faqQ5", h: "help.faqH5", a: "help.faqA5" },
     ],
   },
 ];

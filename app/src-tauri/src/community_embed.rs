@@ -25,6 +25,7 @@ use crate::{characters, paths, root_clone, AppState};
 pub const COMMUNITY_WEBVIEW_LABEL: &str = "community";
 const DEFAULT_WEB_URL: &str = "https://www.mirafuwa.com";
 const DEFAULT_SITE_API_URL: &str = "https://api.mirafuwa.com";
+const DEFAULT_HUB_WORK_ID: i64 = 3;
 const HUB_SOURCES: &[&str] = &[
     "github:mirafuwa/gpt-sovits-fabric",
     "github:turing-mirror/gpt-sovits-fabric",
@@ -138,9 +139,21 @@ struct EmbedRuntime {
     last_lang: Option<String>,
 }
 
+#[derive(Clone)]
+struct StagedHelpDraft {
+    work_id: i64,
+    diagnostic_id: Option<String>,
+    summary: fabric_diagnostics::DiagnosticSummary,
+    summary_markdown: String,
+    suggested_title: String,
+    suggested_body: String,
+    zip_bytes: Option<Vec<u8>>,
+}
+
 static RUNTIME: OnceLock<Mutex<EmbedRuntime>> = OnceLock::new();
 static SYNC_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 static STAGED_DRAFT: OnceLock<Mutex<Option<Value>>> = OnceLock::new();
+static STAGED_HELP: OnceLock<Mutex<Option<StagedHelpDraft>>> = OnceLock::new();
 static ACTIVE_INSTALLS: OnceLock<Mutex<HashMap<i64, ActiveInstall>>> = OnceLock::new();
 
 fn runtime() -> &'static Mutex<EmbedRuntime> {
@@ -153,6 +166,10 @@ fn sync_lock() -> &'static tokio::sync::Mutex<()> {
 
 fn staged_draft() -> &'static Mutex<Option<Value>> {
     STAGED_DRAFT.get_or_init(|| Mutex::new(None))
+}
+
+fn staged_help() -> &'static Mutex<Option<StagedHelpDraft>> {
+    STAGED_HELP.get_or_init(|| Mutex::new(None))
 }
 
 fn active_installs() -> &'static Mutex<HashMap<i64, ActiveInstall>> {
@@ -180,16 +197,114 @@ pub fn web_base_url() -> Result<Url, String> {
 }
 
 fn site_api_base_url() -> Result<Url, String> {
-    if let Ok(raw) = std::env::var("MIRAFUWA_API_URL") {
-        let trimmed = raw.trim();
-        if !trimmed.is_empty() {
-            let url = Url::parse(trimmed).map_err(|e| e.to_string())?;
-            if url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url)) {
-                return Ok(url);
+    for var in ["MIRAFUWA_API_BASE", "MIRAFUWA_API_URL"] {
+        if let Ok(raw) = std::env::var(var) {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                let url = Url::parse(trimmed).map_err(|e| e.to_string())?;
+                if url.scheme() == "https" || (url.scheme() == "http" && is_loopback(&url)) {
+                    return Ok(url);
+                }
             }
         }
     }
     Url::parse(DEFAULT_SITE_API_URL).map_err(|e| e.to_string())
+}
+
+fn resolved_hub_work_id() -> i64 {
+    let cached = runtime()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .hub_path
+        .clone();
+    if let Some(path) = cached {
+        if let Some(rest) = path.strip_prefix("/w/") {
+            let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if let Ok(id) = num.parse::<i64>() {
+                if id > 0 {
+                    return id;
+                }
+            }
+        }
+    }
+    DEFAULT_HUB_WORK_ID
+}
+
+fn parse_diagnostic_upload_id(body: &Value) -> Option<String> {
+    body.pointer("/diagnostic/id")
+        .or_else(|| body.get("diagnosticId"))
+        .or_else(|| body.get("id"))
+        .or_else(|| body.pointer("/data/diagnosticId"))
+        .or_else(|| body.pointer("/data/id"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from)
+}
+
+async fn upload_diagnostic_zip(token: &str, work_id: i64, zip_bytes: Vec<u8>) -> Result<String, String> {
+    let api = site_api_base_url()?;
+    let endpoint = api
+        .join("/v1/community/site/diagnostics")
+        .map_err(|e| e.to_string())?;
+    let client = async_http(20)?;
+    let resp = client
+        .post(endpoint)
+        .bearer_auth(token)
+        .header("Content-Type", "application/zip")
+        .header("X-Work-Id", work_id.to_string())
+        .body(zip_bytes)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("diagnostic upload HTTP {}", resp.status().as_u16()));
+    }
+    let body: Value = resp
+        .text()
+        .await
+        .map_err(|e| e.to_string())
+        .and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))?;
+    parse_diagnostic_upload_id(&body).ok_or_else(|| "diagnostic upload missing id".to_string())
+}
+
+fn build_help_post_path(work_id: i64, diagnostic_id: Option<&str>) -> String {
+    match diagnostic_id.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(id) => format!("/p/new?type=question&work={work_id}&diag={id}&fromHost=1"),
+        None => format!("/p/new?type=question&work={work_id}&fromHost=1"),
+    }
+}
+
+fn diagnostics_bridge_payload(
+    work_id: i64,
+    diagnostic_id: Option<&str>,
+    summary: &fabric_diagnostics::DiagnosticSummary,
+    summary_markdown: &str,
+    suggested_title: &str,
+    suggested_body: &str,
+) -> Value {
+    let summary_json = summary.to_bounded_json().unwrap_or_default();
+    json!({
+        "appId": summary.app_id,
+        "appVersion": summary.app_version,
+        "workId": work_id,
+        "diagnosticId": diagnostic_id,
+        "errorCode": summary.error_code,
+        "errorId": summary.error_id,
+        "fingerprint": summary.fingerprint,
+        "suggestedTitle": suggested_title,
+        "suggestedBody": suggested_body,
+        "summary": summary,
+        "summaryJson": summary_json,
+        "summaryMarkdown": summary_markdown,
+        "meta": {
+            "workId": work_id,
+            "errorCode": summary.error_code,
+            "errorId": summary.error_id,
+            "fingerprint": summary.fingerprint,
+            "stage": summary.stage,
+        }
+    })
 }
 
 fn account_base_url() -> Option<Url> {
@@ -304,6 +419,24 @@ fn community_bridge_request_sign_in(app: AppHandle, next: Option<String>) -> Val
     let clean_next = sanitize_sign_in_next(next.as_deref());
     emit_request_sign_in(&app, &clean_next);
     json!({ "ok": true, "next": clean_next })
+}
+
+/// Returns true for community routes that redirect to `/auth/sign-in` when anonymous.
+pub fn is_auth_gated_path(path: &str) -> bool {
+    let raw = path.split(['?', '#']).next().unwrap_or("").trim();
+    let trimmed = raw.trim_end_matches('/').to_ascii_lowercase();
+    if trimmed.is_empty() {
+        return false;
+    }
+    matches!(
+        trimmed.as_str(),
+        "/p/new" | "/w/new" | "/admin" | "/m" | "/f" | "/auth"
+    ) || trimmed.starts_with("/admin/")
+        || trimmed.starts_with("/m/")
+        || trimmed.starts_with("/f/")
+        || trimmed.starts_with("/auth/")
+        || (trimmed.starts_with("/p/") && trimmed.ends_with("/edit"))
+        || (trimmed.starts_with("/w/") && trimmed.ends_with("/edit"))
 }
 
 fn cache_resolved_hub_path(slot: &mut Option<String>, resolved: &str) {
@@ -488,7 +621,7 @@ pub async fn community_webview_sync(
         }
 
         let reload = force_reload.unwrap_or(false);
-        let target_path = match path
+        let mut target_path = match path
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
@@ -500,7 +633,9 @@ pub async fn community_webview_sync(
                     .unwrap_or_else(|e| e.into_inner())
                     .last_target_path
                     .clone();
-                if should_reresolve_hub(cached.as_deref(), reload) {
+                if should_reresolve_hub(cached.as_deref(), reload)
+                    || cached.as_deref().is_some_and(is_auth_gated_path)
+                {
                     resolve_hub_path().await
                 } else {
                     cached.unwrap_or_else(|| "/".into())
@@ -538,15 +673,23 @@ pub async fn community_webview_sync(
                         .last_lang
                         .clone()
                 });
+                let has_token = !explicit_sign_out
+                    && crate::community_account::signed_in_token().await.is_some();
+                if !has_token && is_auth_gated_path(&target_path) && (reload || explicit_sign_out) {
+                    target_path = resolve_hub_path().await;
+                }
                 let (url, signed_in) = resolve_initial_url(
                     &target_path,
                     reload && !explicit_sign_out,
                     effective_lang.as_deref(),
                 )
                 .await?;
+                let effective_signed_in = signed_in || has_token;
                 {
                     let mut rt = runtime().lock().unwrap_or_else(|e| e.into_inner());
-                    rt.last_target_path = Some(target_path.clone());
+                    if effective_signed_in || !is_auth_gated_path(&target_path) {
+                        rt.last_target_path = Some(target_path.clone());
+                    }
                     if incoming_lang.is_some() {
                         rt.last_lang = incoming_lang.clone();
                     }
@@ -583,8 +726,14 @@ pub async fn community_webview_sync(
             return Ok(json!({ "ok": true, "visible": true, "created": true, "path": target_path }));
         }
 
-        let (url, signed_in) =
+        let (mut url, signed_in) =
             resolve_initial_url(&target_path, true, incoming_lang.as_deref()).await?;
+        if !signed_in && is_auth_gated_path(&target_path) {
+            target_path = resolve_hub_path().await;
+            let (safe_url, _) =
+                resolve_initial_url(&target_path, false, incoming_lang.as_deref()).await?;
+            url = safe_url;
+        }
         let web_base = web_base_url()?;
         let nav_web_base = web_base.clone();
         let nav_app = app.clone();
@@ -634,7 +783,9 @@ pub async fn community_webview_sync(
 
         {
             let mut rt = runtime().lock().unwrap_or_else(|e| e.into_inner());
-            rt.last_target_path = Some(target_path.clone());
+            if signed_in || !is_auth_gated_path(&target_path) {
+                rt.last_target_path = Some(target_path.clone());
+            }
             rt.last_auth_signed_in = Some(signed_in);
             if incoming_lang.is_some() {
                 rt.last_lang = incoming_lang;
@@ -1108,18 +1259,189 @@ pub fn community_bridge_take_publish_draft() -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// Bridge method 5: return sanitized diagnostics summary markdown for community posts.
+/// Bridge method 5: return structured diagnostics + diagnosticId for community help posts.
+/// If a help draft was staged before sign-in, preserves `STAGED_HELP` while signed out and
+/// uploads the pure-text zip once a valid desktop token is available.
 #[tauri::command]
-pub fn community_bridge_diagnostics(state: State<'_, Mutex<AppState>>) -> Result<Value, String> {
+pub async fn community_bridge_diagnostics(
+    state: State<'_, Mutex<AppState>>,
+) -> Result<Value, String> {
+    let peeked = staged_help()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if let Some(mut draft) = peeked {
+        if draft.diagnostic_id.is_some() {
+            let _ = staged_help().lock().unwrap_or_else(|e| e.into_inner()).take();
+            return Ok(diagnostics_bridge_payload(
+                draft.work_id,
+                draft.diagnostic_id.as_deref(),
+                &draft.summary,
+                &draft.summary_markdown,
+                &draft.suggested_title,
+                &draft.suggested_body,
+            ));
+        }
+        if let Some(token) = crate::community_account::signed_in_token().await {
+            if let Some(zip_bytes) = draft.zip_bytes.take() {
+                match upload_diagnostic_zip(&token, draft.work_id, zip_bytes).await {
+                    Ok(id) => {
+                        draft.diagnostic_id = Some(id);
+                        let _ = staged_help().lock().unwrap_or_else(|e| e.into_inner()).take();
+                    }
+                    Err(err) => crate::logging::shell_log!("diagnostic lazy upload failed: {err}"),
+                }
+            }
+        }
+        return Ok(diagnostics_bridge_payload(
+            draft.work_id,
+            draft.diagnostic_id.as_deref(),
+            &draft.summary,
+            &draft.summary_markdown,
+            &draft.suggested_title,
+            &draft.suggested_body,
+        ));
+    }
+
     let root = root_clone(&state)?;
-    let summary = crate::shell_extras::summary_text(&root);
-    let summary_markdown = format!("```text\n{}\n```", summary.trim());
-    Ok(json!({
-        "appId": "gpt-sovits-fabric",
-        "appVersion": env!("CARGO_PKG_VERSION"),
-        "summary": summary,
-        "summaryMarkdown": summary_markdown,
-    }))
+    let work_id = resolved_hub_work_id();
+    let (summary, zip_bytes) = tauri::async_runtime::spawn_blocking(move || {
+        let summary = crate::shell_extras::build_diagnostic_summary(&root, None, None, None);
+        let zip = crate::shell_extras::build_community_diagnostic_zip(&root, &summary, None, None).ok();
+        (summary, zip)
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    let mut diagnostic_id = None;
+    if let Some(bytes) = zip_bytes {
+        if let Some(token) = crate::community_account::signed_in_token().await {
+            match upload_diagnostic_zip(&token, work_id, bytes).await {
+                Ok(id) => diagnostic_id = Some(id),
+                Err(err) => crate::logging::shell_log!("diagnostic on-demand upload failed: {err}"),
+            }
+        }
+    }
+    let summary_markdown = summary.render_markdown();
+    let suggested_title = summary.error_title.clone().unwrap_or_default();
+    Ok(diagnostics_bridge_payload(
+        work_id,
+        diagnostic_id.as_deref(),
+        &summary,
+        &summary_markdown,
+        &suggested_title,
+        "",
+    ))
+}
+
+/// Host command: prepare structured diagnostics + pure-text zip, upload immediately if signed in
+/// (or stage for post-sign-in upload), and open the embedded Community help composer.
+#[tauri::command]
+pub async fn community_open_help(
+    app: AppHandle,
+    state: State<'_, Mutex<AppState>>,
+    title: Option<String>,
+    description: Option<String>,
+    diagnostic: Option<fabric_diagnostics::Diagnostic>,
+    feature: Option<String>,
+) -> Result<Value, crate::diagnostics::CommandError> {
+    let result: Result<Value, String> = async {
+        let root = root_clone(&state)?;
+        let work_id = resolved_hub_work_id();
+        let title_clone = title.clone();
+        let desc_clone = description.clone();
+        let feat_clone = feature.clone();
+        let diag_clone = diagnostic.clone();
+
+        let (summary, zip_bytes) = tauri::async_runtime::spawn_blocking(move || {
+            let summary = crate::shell_extras::build_diagnostic_summary(
+                &root,
+                diag_clone.as_ref(),
+                title_clone.as_deref(),
+                feat_clone.as_deref(),
+            );
+            let zip = crate::shell_extras::build_community_diagnostic_zip(
+                &root,
+                &summary,
+                feat_clone.as_deref(),
+                desc_clone.as_deref(),
+            )?;
+            Ok::<_, String>((summary, zip))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+
+        let summary_markdown = summary.render_markdown();
+        let suggested_title = title
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(fabric_diagnostics::scrub_text_env)
+            .or_else(|| summary.error_title.clone())
+            .unwrap_or_default();
+        let suggested_body = description
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(fabric_diagnostics::scrub_text_env)
+            .unwrap_or_default();
+
+        let mut diagnostic_id = None;
+        let mut remaining_zip = Some(zip_bytes);
+        let token = crate::community_account::signed_in_token().await;
+        if let Some(ref tok) = token {
+            if let Some(bytes) = remaining_zip.clone() {
+                match upload_diagnostic_zip(tok, work_id, bytes).await {
+                    Ok(id) => {
+                        diagnostic_id = Some(id);
+                        remaining_zip = None;
+                    }
+                    Err(err) => {
+                        crate::logging::shell_log!("diagnostic pre-upload failed: {err}");
+                    }
+                }
+            }
+        }
+
+        let help_path = build_help_post_path(work_id, diagnostic_id.as_deref());
+        *staged_help().lock().unwrap_or_else(|e| e.into_inner()) = Some(StagedHelpDraft {
+            work_id,
+            diagnostic_id: diagnostic_id.clone(),
+            summary,
+            summary_markdown,
+            suggested_title,
+            suggested_body,
+            zip_bytes: remaining_zip,
+        });
+
+        let (emit_path, sign_in_next) = if token.is_some() {
+            (help_path.clone(), None)
+        } else {
+            // Anonymous: load the public hub page immediately so the WebView never hits
+            // a blank redirected `/auth/sign-in` screen, and hand off native sign-in cleanly.
+            (resolve_hub_path().await, Some(help_path.clone()))
+        };
+
+        if let Some(main) = app.get_window("main") {
+            let _ = main.unminimize();
+            let _ = main.show();
+            let _ = main.set_focus();
+        }
+        let _ = app.emit_to(
+            "main",
+            "open-community-path",
+            json!({ "path": emit_path, "signInNext": sign_in_next }),
+        );
+        Ok(json!({
+            "ok": true,
+            "path": emit_path,
+            "signInNext": sign_in_next,
+            "workId": work_id,
+            "diagnosticId": diagnostic_id,
+        }))
+    }
+    .await;
+    result.map_err(|error| crate::diagnostics::CommandError::new("community_open_help", error))
 }
 
 /// Host command: stage a raw `HostPublishDraft` before navigating Community to `/w/new?fromHost=1`.
@@ -1407,5 +1729,81 @@ mod tests {
             classify_community_navigation(&base, &Url::parse("javascript:alert(1)").unwrap()),
             CommunityNavDecision::Block
         );
+    }
+
+    #[test]
+    fn builds_help_post_paths_and_bridge_payload_contract() {
+        assert_eq!(
+            parse_diagnostic_upload_id(&json!({ "diagnostic": { "id": "diag_123" } })).as_deref(),
+            Some("diag_123")
+        );
+        assert_eq!(
+            parse_diagnostic_upload_id(&json!({ "diagnosticId": "diag_456" })).as_deref(),
+            Some("diag_456")
+        );
+        assert_eq!(
+            build_help_post_path(3, None),
+            "/p/new?type=question&work=3&fromHost=1"
+        );
+        assert_eq!(
+            build_help_post_path(3, Some("diag_xyz789")),
+            "/p/new?type=question&work=3&diag=diag_xyz789&fromHost=1"
+        );
+        let summary = fabric_diagnostics::DiagnosticSummary {
+            schema_version: 1,
+            app_id: "gpt-sovits-fabric".into(),
+            app_name: "GPT-SoVITS Fabric".into(),
+            app_version: "1.2.1".into(),
+            os: "Windows 11".into(),
+            arch: "x86_64".into(),
+            error_code: Some("diag.oom_gpu".into()),
+            error_id: Some("1-2-3".into()),
+            fingerprint: Some("0123456789abcdef".into()),
+            ..Default::default()
+        };
+        let payload = diagnostics_bridge_payload(
+            3,
+            Some("diag_xyz789"),
+            &summary,
+            "- GPT-SoVITS Fabric 1.2.1",
+            "GPU OOM",
+            "Happened during synthesis",
+        );
+        assert_eq!(payload["workId"], 3);
+        assert_eq!(payload["diagnosticId"], "diag_xyz789");
+        assert_eq!(payload["errorCode"], "diag.oom_gpu");
+        assert_eq!(payload["suggestedTitle"], "GPU OOM");
+        assert_eq!(payload["suggestedBody"], "Happened during synthesis");
+        assert_eq!(payload["summary"]["schemaVersion"], 1);
+    }
+
+    #[test]
+    fn classifies_auth_gated_paths_accurately() {
+        for gated in [
+            "/p/new",
+            "/p/new?type=question&work=3&fromHost=1",
+            "/w/new?fromHost=1",
+            "/p/42/edit",
+            "/w/3/edit?tab=info",
+            "/admin",
+            "/admin/users",
+            "/m",
+            "/m/inbox",
+            "/f",
+            "/f/following",
+            "/auth/sign-in?next=%2Fp%2Fnew",
+        ] {
+            assert!(is_auth_gated_path(gated), "expected gated: {gated}");
+        }
+        for public in [
+            "/",
+            "/w/3",
+            "/w/3?tab=related",
+            "/p/42",
+            "/search?q=gsv",
+            "/about",
+        ] {
+            assert!(!is_auth_gated_path(public), "expected public: {public}");
+        }
     }
 }

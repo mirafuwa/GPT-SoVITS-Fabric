@@ -36,12 +36,13 @@ export function resolveDiagnosticError({
   if (!text && !diagnostic) return null;
   const value = unknownDiagnostic(diagnostic ?? text, feature);
   const ignored = value.code === "diag.cancelled" || value.code === "diag.recovered";
+  const content = diagnosticContent(value, feature);
   const actions: ErrorNoteAction[] = [
     ...(extraAction ? [extraAction] : []),
     ...(extraActions ?? []),
-    ...diagnosticActions(value),
+    ...diagnosticActions(value, content.title),
   ];
-  return { value, ignored, content: diagnosticContent(value, feature), actions };
+  return { value, ignored, content, actions };
 }
 
 /** Every error surface uses the same resolved content, including compact rows. */

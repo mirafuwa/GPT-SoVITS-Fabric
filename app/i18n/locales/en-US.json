@@ -627,7 +627,7 @@
     "diagLead": "All fields are optional.",
     "diagDesc": "What went wrong",
     "diagDescHint": "Describe what you did, what you expected, and what actually happened.",
-    "diagPrivacy": "The package contains logs, settings, and device information. It does not contain audio, voice models, or account passwords. Windows user names in paths are removed.",
+    "diagPrivacy": "Includes logs, settings, and system info. Excludes audio, voice models, and credentials; user paths, hostnames, and tokens are redacted automatically.",
     "trainOutPick": "Choose the training files folder",
     "trainOutRelative": "The output directory must be a full path (for example D:\\GSVRoles). Current path: “{a0}”.",
     "trainOutUnwritable": "Cannot create the save folder {a0}: {a1}. Please pick a writable location before starting.",
@@ -883,8 +883,8 @@
     "helpSearch": "Search help",
     "communityEmbedUnavailable": "Unable to load Mirafuwa Community right now",
     "communityOpenBrowser": "Open in browser",
-    "diagCopyAndCommunity": "If it still fails, click Copy full error and post it in the in-app Community.",
-    "diagOpenCommunity": "Open Community"
+    "diagCopyAndCommunity": "If it still fails, click Generate & Ask Community to open a community post with redacted diagnostics attached, or copy the full error to ask in the in-app Community.",
+    "diagOpenCommunity": "Generate & Ask Community"
   },
   "extras": {
     "engineTitle": "Engine resources",
@@ -1253,7 +1253,10 @@
     "faqH3": "Shorten the text or close other GPU programs",
     "faqH4": "Export a zip pack on the Models page",
     "guideStart": "Start the guide",
-    "faqNoHit": "No questions match the search."
+    "faqNoHit": "No questions match the search.",
+    "faqQ5": "How do I ask for help when something fails?",
+    "faqH5": "Attach redacted diagnostics and post in the in-app Community",
+    "faqA5": "Click Generate & Ask Community in any error dialog or under More -> Diagnostics bundle. The app automatically collects and redacts system info and recent logs, then opens the in-app Mirafuwa Community question composer.\nYou can paste screenshots directly in the post editor and review or edit everything before publishing."
   },
   "more": {},
   "library": {

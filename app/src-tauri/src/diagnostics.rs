@@ -9,6 +9,27 @@ use std::{
 };
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
+static LAST_FAILURE: std::sync::OnceLock<std::sync::Mutex<Option<Diagnostic>>> =
+    std::sync::OnceLock::new();
+
+pub fn record_last_failure(d: &Diagnostic) {
+    if !d.is_failure() {
+        return;
+    }
+    let mut slot = LAST_FAILURE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    *slot = Some(d.clone());
+}
+
+pub fn last_failure() -> Option<Diagnostic> {
+    LAST_FAILURE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
 
 pub fn id() -> String {
     format!(
@@ -115,7 +136,7 @@ pub fn worker(e: &mut Evidence, value: &Value) {
 pub fn finish(e: &Evidence) -> Diagnostic {
     let mut d = diagnose(e);
     adopt_specific_cause(&mut d, e.source_code.as_deref(), &e.source_params);
-    // Metadata is copied for support but never participates in signature matching.
+    // Metadata is copied for support (scrubbed for PII/secrets) but never participates in signature matching.
     d.detail.text.push_str(&format!(
         "\n\n[evidence]\n{}",
         serde_json::to_string_pretty(&json!({
@@ -126,6 +147,11 @@ pub fn finish(e: &Evidence) -> Diagnostic {
         }))
         .unwrap()
     ));
+    d.detail.text = fabric_diagnostics::scrub_text_env(&d.detail.text);
+    if let Some(log_ref) = d.detail.log_ref.as_deref() {
+        d.detail.log_ref = Some(fabric_diagnostics::scrub_text_env(log_ref));
+    }
+    record_last_failure(&d);
     d
 }
 

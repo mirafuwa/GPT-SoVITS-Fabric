@@ -469,6 +469,8 @@ export default function App() {
   // 「联系社区」与社区桥接跳转统一落到应用内 Mirafuwa 社区页。
   const [communityPath, setCommunityPath] = useState<string | null>(null);
   const [communityPathNonce, setCommunityPathNonce] = useState(0);
+  const [communitySignInNext, setCommunitySignInNext] = useState<string | null>(null);
+  const [communitySignInNonce, setCommunitySignInNonce] = useState(0);
   const openCommunity = useCallback((path?: string) => {
     setCommunityPath(path ?? null);
     setCommunityPathNonce((n) => n + 1);
@@ -485,6 +487,17 @@ export default function App() {
     });
     return () => { void ready.then(unlisten => unlisten()); };
   }, [openCommunity, setPage]);
+  useEffect(() => {
+    if (!hasBackend()) return;
+    const ready = listen<{ path?: string | null; signInNext?: string | null }>("open-community-path", ({ payload }) => {
+      if (payload?.signInNext) {
+        setCommunitySignInNext(payload.signInNext);
+        setCommunitySignInNonce((n) => n + 1);
+      }
+      openCommunity(payload?.path || undefined);
+    });
+    return () => { void ready.then(unlisten => unlisten()); };
+  }, [openCommunity]);
   useEffect(() => {
     if (!hasBackend()) return;
     let disposed = false;
@@ -705,6 +718,8 @@ export default function App() {
                   scrollToDownloads={scrollToDownloads}
                   targetPath={communityPath}
                   targetPathNonce={communityPathNonce}
+                  pendingSignInPath={communitySignInNext}
+                  pendingSignInNonce={communitySignInNonce}
                   overlayOpen={communityOverlayOpen}
                 />
               );

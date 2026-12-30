@@ -627,7 +627,7 @@
     "diagLead": "所有字段均可留空。",
     "diagDesc": "问题描述",
     "diagDescHint": "请描述操作步骤、预期结果与实际结果。",
-    "diagPrivacy": "诊断包包含日志、设置与设备信息，不包含音频、音色模型与账号密码。路径中的 Windows 用户名会被隐去。",
+    "diagPrivacy": "诊断包包含日志、设置与设备信息，不含音频、音色模型与账号密码。用户路径、主机名与令牌密钥会自动脱敏。",
     "trainOutPick": "选择训练文件目录",
     "trainOutRelative": "存放目录必须为完整路径（例如 D:\\GSV角色），当前路径为「{a0}」。",
     "trainOutUnwritable": "无法创建存放目录 {a0}：{a1}。请更换可写入的位置后再开始。",
@@ -883,8 +883,8 @@
     "helpSearch": "搜索说明",
     "communityEmbedUnavailable": "暂时无法加载 Mirafuwa 社区",
     "communityOpenBrowser": "在浏览器中打开",
-    "diagCopyAndCommunity": "仍然无法完成时，点击「复制完整错误」，然后前往应用内的「社区」发帖反馈。",
-    "diagOpenCommunity": "前往社区"
+    "diagCopyAndCommunity": "仍然无法完成时，点击「生成并求助社区」自动附带脱敏诊断信息发帖，或点击「复制完整错误」到应用内「社区」求助。",
+    "diagOpenCommunity": "生成并求助社区"
   },
   "extras": {
     "engineTitle": "引擎资源",
@@ -1253,7 +1253,10 @@
     "faqH3": "缩短文本，或关闭其他占用显存的程序",
     "faqH4": "在「模型」页导出 zip 角色包",
     "guideStart": "开始新手引导",
-    "faqNoHit": "没有符合条件的问题。"
+    "faqNoHit": "没有符合条件的问题。",
+    "faqQ5": "遇到报错或异常怎么求助？",
+    "faqH5": "一键生成脱敏诊断包并在应用内社区发帖",
+    "faqA5": "在报错弹窗中，或前往「其他 → 生成诊断包」点击「生成并求助社区」，软件会自动收集并脱敏环境信息与近期日志，直接打开应用内 Mirafuwa 社区提问页。\n如需补充画面，可在发帖编辑器里直接粘贴截图；发布前所有内容均可检查与修改。"
   },
   "more": {},
   "library": {

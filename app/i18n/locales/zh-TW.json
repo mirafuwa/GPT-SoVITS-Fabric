@@ -627,7 +627,7 @@
     "diagLead": "所有欄位均可留空。",
     "diagDesc": "問題描述",
     "diagDescHint": "請描述操作步驟、預期結果與實際結果。",
-    "diagPrivacy": "診斷包包含日誌、設定與裝置資訊，不包含音訊、音色模型與帳號密碼。路徑中的 Windows 使用者名稱會被隱去。",
+    "diagPrivacy": "診斷包包含日誌、設定與裝置資訊，不含音訊、音色模型與帳號密碼。使用者路徑、主機名稱與權杖金鑰會自動去識別化。",
     "trainOutPick": "選擇訓練檔案目錄",
     "trainOutRelative": "存放目錄必須為完整路徑（例如 D:\\GSV角色），目前路徑為「{a0}」。",
     "trainOutUnwritable": "無法建立存放目錄 {a0}：{a1}。請改用可寫入的位置後再開始。",
@@ -883,8 +883,8 @@
     "helpSearch": "搜尋說明",
     "communityEmbedUnavailable": "暫時無法載入 Mirafuwa 社群",
     "communityOpenBrowser": "在瀏覽器中開啟",
-    "diagCopyAndCommunity": "仍然無法完成時，點擊「複製完整錯誤」，然後前往應用內的「社群」發文回饋。",
-    "diagOpenCommunity": "前往社群"
+    "diagCopyAndCommunity": "仍然無法完成時，點擊「產生並向社群求助」自動附帶去識別化診斷資訊發帖，或點擊「複製完整錯誤」到應用內「社群」求助。",
+    "diagOpenCommunity": "產生並向社群求助"
   },
   "extras": {
     "engineTitle": "引擎資源",
@@ -1253,7 +1253,10 @@
     "faqH3": "縮短文字，或關閉其他占用顯示記憶體的程式",
     "faqH4": "在「模型」頁匯出 zip 角色包",
     "guideStart": "開始新手引導",
-    "faqNoHit": "沒有符合條件的問題。"
+    "faqNoHit": "沒有符合條件的問題。",
+    "faqQ5": "遇到報錯或異常怎麼求助？",
+    "faqH5": "一鍵產生去識別化診斷包並在應用內社群發帖",
+    "faqA5": "在報錯彈窗中，或前往「其他 → 產生診斷包」點擊「產生並向社群求助」，軟體會自動收集並去識別化環境資訊與近期日誌，直接開啟應用內 Mirafuwa 社群提問頁。\n如需補充畫面，可在發帖編輯器裡直接貼上截圖；發布前所有內容皆可檢查與修改。"
   },
   "more": {},
   "library": {

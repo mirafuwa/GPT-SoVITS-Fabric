@@ -24,7 +24,7 @@ name = "catalog-check"
 path = "src/bin/catalog-check.rs"
 
 [dependencies]
-fabric-diagnostics = { git = "https://github.com/mirafuwa/fabric-diagnostics.git", rev = "0ebce9a88ccfb50b98c9455b41b4bee1773f4c9e" }
+fabric-diagnostics = { git = "https://github.com/mirafuwa/fabric-diagnostics.git", rev = "e80a135ee0af31942daf75b7e6cc8bd0627a1950" }
 mirafuwa-app-protocol = { git = "https://github.com/mirafuwa/mirafuwa-app-protocol.git", rev = "5b0e0390e07d5fa86950e650d4574f9728737582", features = ["lan"] }
 base64 = "0.23.1"
 minisign-verify = "0.2"
@@ -93,6 +93,8 @@ windows-sys = { version = "0.59", features = [
   "Win32_System_Diagnostics_ToolHelp",
   # 诊断自检要看产品所在盘还剩多少（GetDiskFreeSpaceExW）。
   "Win32_Storage_FileSystem",
+  "Win32_System_Memory",
+  "Win32_System_SystemInformation",
 ] }
 
 [[bin]]

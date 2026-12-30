@@ -10,14 +10,29 @@ type Editor = (copy: TrainingCopy) => Promise<void>;
 let editor: Editor | null = null;
 export function registerTrainingEditor(fn: Editor | null) { editor = fn; }
 
-export function diagnosticActions(diagnostic: Diagnostic): { label: string; run: () => Promise<unknown> }[] {
+export function diagnosticActions(
+  diagnostic: Diagnostic,
+  title?: string,
+): { label: string; run: () => Promise<unknown> }[] {
   const dispatch = (a: DiagnosticAction): (() => Promise<unknown>) | null => {
     if (!isDesktop() && a.id !== "edit_training_copy") return null;
     switch (a.id) {
       case "copy_error": return null;
       case "open_downloads": return () => openDownloadModels({ filter: "all", reason: diagnostic.code });
       case "open_help": return () => openHelpSection(a.params.section === "train" ? "train" : "");
-      case "open_community": return () => invoke("diagnostic_navigate", { target: "community" });
+      case "open_community":
+        return async () => {
+          try {
+            await invoke("community_open_help", {
+              title: title ?? null,
+              description: null,
+              diagnostic,
+              feature: diagnostic.scope.feature,
+            });
+          } catch {
+            await invoke("diagnostic_navigate", { target: "community" });
+          }
+        };
       case "start_provision": return () => invoke("diagnostic_navigate", { target: "runtime" });
       case "open_log": return () => invoke("reveal_user_dir", { name: "logs" });
       case "open_performance_options":
