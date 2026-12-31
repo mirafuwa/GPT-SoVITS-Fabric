@@ -1515,7 +1515,10 @@
       "broken": "Files do not work",
       "other": "Other"
     },
-    "publishToCommunity": "Publish to Community"
+    "publishToCommunity": "Publish to Community",
+    "inbox": "Inbox",
+    "newNotifications": "New community notifications",
+    "viewInbox": "View"
   },
   "publication": {
     "exportHint": "Each character pack contains model files, linked reference audio, and .list annotation files.",

@@ -17,6 +17,7 @@ import { ProvisionGate } from "./components/ProvisionGate";
 import { CommunityDownloadOrb } from "./components/CommunityDownloadOrb";
 import { LanguageGate } from "./components/LanguageGate";
 import { TitleBar } from "./components/TitleBar";
+import { useCommunityUnread } from "./hooks/useCommunityUnread";
 import { useEngine } from "./hooks/useEngine";
 import { useChangelog } from "./hooks/useChangelog";
 import { useAnnouncements } from "./hooks/useAnnouncements";
@@ -604,6 +605,13 @@ export default function App() {
     }
     setPage("community");
   }, [setPage]);
+  const openCommunityInbox = useCallback(() => {
+    openCommunityPage("/m");
+  }, [openCommunityPage]);
+  const communityUnread = useCommunityUnread({
+    activePage: page,
+    onOpenInbox: openCommunityInbox,
+  });
   const { reload: changelogReload } = changelog;
   const { reload: announcementsReload } = announcements;
   const reloadCommunity = useCallback(() => {
@@ -671,6 +679,7 @@ export default function App() {
         page={page}
         onPage={handlePageSelect}
         compactNav={compactNav}
+        communityUnread={communityUnread.total}
         phone={layout.isPhone}
         previewPage={dialPreview}
       />
@@ -721,6 +730,8 @@ export default function App() {
                   pendingSignInPath={communitySignInNext}
                   pendingSignInNonce={communitySignInNonce}
                   overlayOpen={communityOverlayOpen}
+                  unreadCount={communityUnread.total}
+                  onRefreshUnread={communityUnread.refresh}
                 />
               );
             case "models":

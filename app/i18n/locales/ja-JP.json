@@ -1515,7 +1515,10 @@
       "broken": "ファイルが使えない",
       "other": "その他"
     },
-    "publishToCommunity": "コミュニティに公開"
+    "publishToCommunity": "コミュニティに公開",
+    "inbox": "メッセージ",
+    "newNotifications": "コミュニティに新着メッセージがあります",
+    "viewInbox": "開く"
   },
   "publication": {
     "exportHint": "各キャラクターパックにはモデルファイル、関連付けられた参照音声、.list 注釈ファイルが含まれます。",

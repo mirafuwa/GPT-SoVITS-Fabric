@@ -1515,7 +1515,10 @@
       "broken": "Los archivos no funcionan",
       "other": "Otro"
     },
-    "publishToCommunity": "Publicar en la Comunidad"
+    "publishToCommunity": "Publicar en la Comunidad",
+    "inbox": "Mensajes",
+    "newNotifications": "Nuevos mensajes en la comunidad",
+    "viewInbox": "Ver"
   },
   "publication": {
     "exportHint": "Cada paquete de personaje incluye los archivos del modelo, los audios de referencia asociados y los archivos de anotación .list.",

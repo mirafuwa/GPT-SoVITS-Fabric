@@ -2507,6 +2507,7 @@ pub fn run() {
             store_catalog,
             community_links,
             community_account::community_account_status,
+            community_account::community_unread_count,
             community_account::community_account_sign_in,
             community_account::community_account_sign_out,
             community_embed::community_webview_sync,

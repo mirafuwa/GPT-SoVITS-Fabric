@@ -1515,7 +1515,10 @@
       "broken": "文件无法使用",
       "other": "其他"
     },
-    "publishToCommunity": "发布到社区"
+    "publishToCommunity": "发布到社区",
+    "inbox": "消息",
+    "newNotifications": "社区收到新消息",
+    "viewInbox": "查看"
   },
   "publication": {
     "exportHint": "每个角色包包含模型文件、已关联的参考音频和 .list 标注文件。",

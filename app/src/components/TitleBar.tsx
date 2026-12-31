@@ -30,6 +30,7 @@ type Props = {
   page: PageId;
   onPage: (id: PageId) => void;
   compactNav?: boolean;
+  communityUnread?: number;
   /** 网页端手机布局：显示 44px 轻顶栏与当前页名。 */
   phone?: boolean;
   /** 拨动底部转盘时的预览页，优先显示其标题。 */
@@ -40,6 +41,7 @@ export function TitleBar({
   page,
   onPage,
   compactNav = false,
+  communityUnread = 0,
   phone = false,
   previewPage = null,
 }: Props) {
@@ -54,6 +56,7 @@ export function TitleBar({
 
   // locale in deps so labels re-resolve when language changes
   const pages = navPages();
+  const hasCommunityUnread = communityUnread > 0;
   void locale;
 
   // 窗口窄、页签放不下时逐级让位：先隐藏产品名，仍不够再截短最长的页签名。
@@ -101,7 +104,7 @@ export function TitleBar({
     const seg = nav.querySelector("[role=tablist]");
     if (seg) ro.observe(seg);
     return () => ro.disconnect();
-  }, [locale, pages.length, phone]);
+  }, [locale, pages.length, phone, hasCommunityUnread]);
 
   if (phone) {
     const activeId = previewPage ?? page;
@@ -137,6 +140,13 @@ export function TitleBar({
           >
             {p.label}
           </span>
+          {p.id === "community" && hasCommunityUnread ? (
+            <span
+              aria-hidden="true"
+              data-unread-dot
+              className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] ml-1 shrink-0"
+            />
+          ) : null}
         </span>
       ),
     };

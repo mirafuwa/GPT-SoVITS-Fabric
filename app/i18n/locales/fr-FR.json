@@ -1515,7 +1515,10 @@
       "broken": "Fichiers inutilisables",
       "other": "Autre"
     },
-    "publishToCommunity": "Publier dans la Communauté"
+    "publishToCommunity": "Publier dans la Communauté",
+    "inbox": "Messages",
+    "newNotifications": "Nouveaux messages dans la communauté",
+    "viewInbox": "Voir"
   },
   "publication": {
     "exportHint": "Chaque pack de personnage contient les fichiers de modèle, les audios de référence associés et les fichiers d’annotations .list.",
