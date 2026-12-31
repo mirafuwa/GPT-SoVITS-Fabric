@@ -168,3 +168,38 @@ it("hides the child webview while a host overlay is open", async () => {
   );
   expect(shown).toBe(false);
 });
+
+it("hides the child webview when the account dropdown opens even during opacity-0 enter animation", async () => {
+  const realGetComputedStyle = window.getComputedStyle.bind(window);
+  vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
+    const base = realGetComputedStyle(el, pseudo);
+    if ((el as HTMLElement).getAttribute?.("role") === "menu") {
+      return new Proxy(base, {
+        get(target, prop) {
+          if (prop === "opacity") return "0";
+          return Reflect.get(target, prop);
+        },
+      });
+    }
+    return base;
+  });
+
+  await act(async () =>
+    root.render(
+      <I18nProvider>
+        <NoticeProvider>
+          <CommunityPage />
+        </NoticeProvider>
+      </I18nProvider>,
+    ),
+  );
+
+  await act(async () => button("Sign in").click());
+  invoke.mockClear();
+
+  await act(async () => button("Test publisher").click());
+
+  const syncCalls = invoke.mock.calls.filter(([cmd]) => cmd === "community_webview_sync");
+  expect(syncCalls.length).toBeGreaterThan(0);
+  expect(syncCalls[syncCalls.length - 1][1]).toMatchObject({ visible: false });
+});
