@@ -20,8 +20,15 @@ vi.mock("../components/ExtrasDialog", () => ({
   ExtrasPanel: () => <div data-testid="extras-panel">ExtrasPanel</div>,
 }));
 
-const guest = { signedIn: false, authorId: null, displayName: null, email: null, offline: false };
-const signedIn = { signedIn: true, authorId: "publisher", displayName: "Test publisher", email: "publisher@example.test", offline: false };
+const guest = { signedIn: false, authorId: null, displayName: null, email: null, avatarUrl: null, offline: false };
+const signedIn = {
+  signedIn: true,
+  authorId: "publisher",
+  displayName: "Test publisher",
+  email: "publisher@example.test",
+  avatarUrl: "https://api.mirafuwa.com/v1/community/site/avatars/u1",
+  offline: false,
+};
 const accountUrl = "https://account.example.test/";
 let host: HTMLDivElement;
 let root: Root;
@@ -98,7 +105,13 @@ it("switches between Community embedded webview and Download models and handles 
 
   await act(async () => button("Sign in").click());
   expect(invoke).toHaveBeenCalledWith("community_account_sign_in");
-  expect(button("Test publisher")).toBeDefined();
+  const accountBtn = host.querySelector<HTMLButtonElement>('button[aria-label="Manage account"]');
+  expect(accountBtn).not.toBeNull();
+  expect(accountBtn!.querySelector<HTMLImageElement>("img")?.getAttribute("src")).toBe(signedIn.avatarUrl);
+  expect(accountBtn!.querySelector('[title="Test publisher (publisher@example.test)"]')).not.toBeNull();
+
+  await act(async () => accountBtn!.click());
+  expect(invoke).toHaveBeenCalledWith("open_external", { url: accountUrl });
 
   await act(async () => button("Download model").click());
   expect(host.querySelector('[data-testid="extras-panel"]')).not.toBeNull();
@@ -108,9 +121,7 @@ it("switches between Community embedded webview and Download models and handles 
   );
 
   await act(async () => button("Community").click());
-  await act(async () => button("Test publisher").click());
-  expect(button("Manage account", document.body)).toBeDefined();
-  await act(async () => button("Sign out", document.body).click());
+  await act(async () => button("Sign out").click());
   expect(invoke).toHaveBeenCalledWith("community_account_sign_out");
   expect(button("Sign in")).toBeDefined();
   const syncCalls = invoke.mock.calls.filter(([cmd]) => cmd === "community_webview_sync");
@@ -169,21 +180,7 @@ it("hides the child webview while a host overlay is open", async () => {
   expect(shown).toBe(false);
 });
 
-it("hides the child webview when the account dropdown opens even during opacity-0 enter animation", async () => {
-  const realGetComputedStyle = window.getComputedStyle.bind(window);
-  vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element, pseudo?: string | null) => {
-    const base = realGetComputedStyle(el, pseudo);
-    if ((el as HTMLElement).getAttribute?.("role") === "menu") {
-      return new Proxy(base, {
-        get(target, prop) {
-          if (prop === "opacity") return "0";
-          return Reflect.get(target, prop);
-        },
-      });
-    }
-    return base;
-  });
-
+it("hides the child webview for a visible host dialog modal without hiding for non-modal menus", async () => {
   await act(async () =>
     root.render(
       <I18nProvider>
@@ -193,13 +190,35 @@ it("hides the child webview when the account dropdown opens even during opacity-
       </I18nProvider>,
     ),
   );
-
-  await act(async () => button("Sign in").click());
   invoke.mockClear();
 
-  await act(async () => button("Test publisher").click());
+  const menu = document.createElement("div");
+  menu.setAttribute("role", "menu");
+  await act(async () => {
+    document.body.append(menu);
+    await Promise.resolve();
+  });
+  const afterMenu = invoke.mock.calls.filter(([cmd]) => cmd === "community_webview_sync");
+  expect(afterMenu.some(([, payload]) => (payload as { visible?: boolean })?.visible === false)).toBe(false);
+  await act(async () => {
+    menu.remove();
+    await Promise.resolve();
+  });
 
-  const syncCalls = invoke.mock.calls.filter(([cmd]) => cmd === "community_webview_sync");
-  expect(syncCalls.length).toBeGreaterThan(0);
-  expect(syncCalls[syncCalls.length - 1][1]).toMatchObject({ visible: false });
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  try {
+    await act(async () => {
+      document.body.append(dialog);
+      await Promise.resolve();
+    });
+    const syncCalls = invoke.mock.calls.filter(([cmd]) => cmd === "community_webview_sync");
+    expect(syncCalls.length).toBeGreaterThan(0);
+    expect(syncCalls[syncCalls.length - 1][1]).toMatchObject({ visible: false });
+  } finally {
+    await act(async () => {
+      dialog.remove();
+      await Promise.resolve();
+    });
+  }
 });
